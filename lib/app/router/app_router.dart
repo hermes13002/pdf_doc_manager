@@ -1,0 +1,92 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../features/documents/presentation/screens/documents_screen.dart';
+import '../../features/home/presentation/screens/home_screen.dart';
+import '../../features/pdf_editor/presentation/screens/pdf_editor_screen.dart';
+import '../../features/pdf_viewer/presentation/screens/pdf_viewer_screen.dart';
+import '../../features/recipients/presentation/screens/contacts_screen.dart';
+import '../../features/settings/presentation/screens/settings_screen.dart';
+import '../../features/sharing/presentation/screens/sharing_screen.dart';
+import '../../features/signatures/presentation/screens/signatures_screen.dart';
+import 'app_routes.dart';
+import 'scaffold_with_nav_bar.dart';
+
+final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
+
+/// Provides the application's [GoRouter] instance.
+final appRouterProvider = Provider<GoRouter>((ref) {
+  return GoRouter(
+    navigatorKey: _rootNavigatorKey,
+    initialLocation: AppRoutes.home,
+    routes: [
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) {
+          return ScaffoldWithNavBar(navigationShell: navigationShell);
+        },
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.home,
+                builder: (context, state) => const HomeScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.documents,
+                builder: (context, state) => const DocumentsScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.contacts,
+                builder: (context, state) => const ContactsScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.settings,
+                builder: (context, state) => const SettingsScreen(),
+              ),
+            ],
+          ),
+        ],
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoutes.signatures,
+        builder: (context, state) => const SignaturesScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoutes.pdfViewer,
+        builder: (context, state) {
+          final documentId = state.uri.queryParameters['id'];
+          return PdfViewerScreen(documentId: documentId);
+        },
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoutes.pdfEditor,
+        builder: (context, state) {
+          final documentId = state.uri.queryParameters['id'];
+          return PdfEditorScreen(documentId: documentId);
+        },
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoutes.sharing,
+        builder: (context, state) => const SharingScreen(),
+      ),
+    ],
+  );
+});
+
