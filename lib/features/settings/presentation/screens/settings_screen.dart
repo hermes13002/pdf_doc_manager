@@ -52,7 +52,7 @@ class SettingsScreen extends ConsumerWidget {
                                   style: Theme.of(context).textTheme.titleMedium,
                                 ),
                                 Text(
-                                  'Choose how GED looks on your phone',
+                                  'Choose how VeloLeaf looks on your phone',
                                   style: Theme.of(context).textTheme.bodySmall,
                                 ),
                               ],
@@ -141,7 +141,7 @@ class SettingsScreen extends ConsumerWidget {
                     Icons.info_outline_rounded,
                     color: Theme.of(context).colorScheme.primary,
                   ),
-                  title: const Text('About GED'),
+                  title: const Text('About VeloLeaf'),
                   subtitle: const Text(
                     'Simple, accessible PDF signing and editing for everyday use.',
                   ),

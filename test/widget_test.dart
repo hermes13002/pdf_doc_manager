@@ -50,7 +50,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Home screen content
-    expect(find.text('GED'), findsOneWidget);
+    expect(find.text('VeloLeaf'), findsOneWidget);
     expect(find.text('Open PDF'), findsOneWidget);
     expect(find.text('My Documents'), findsOneWidget);
     expect(find.text('Saved Contacts'), findsOneWidget);
@@ -74,7 +74,7 @@ void main() {
     expect(find.text('Theme preference'), findsOneWidget);
     expect(find.text('Local storage'), findsOneWidget);
     expect(find.text('Privacy'), findsOneWidget);
-    expect(find.text('About GED'), findsOneWidget);
+    expect(find.text('About VeloLeaf'), findsOneWidget);
 
     // Return to Home and open My Signatures secondary route
     await tester.tap(find.widgetWithText(NavigationDestination, 'Home'));

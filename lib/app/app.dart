@@ -19,7 +19,7 @@ class GedApp extends ConsumerWidget {
     ref.watch(storageDirectoriesProvider);
 
     return MaterialApp.router(
-      title: 'GED',
+      title: 'VeloLeaf',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,

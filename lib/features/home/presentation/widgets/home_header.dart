@@ -62,10 +62,10 @@ class HomeHeader extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Text(
-                'GED',
+                'VeloLeaf',
                 style: theme.textTheme.labelLarge?.copyWith(
                   color: colorScheme.onPrimary,
-                  letterSpacing: 0.8,
+                  letterSpacing: 0.4,
                 ),
               ),
             ],

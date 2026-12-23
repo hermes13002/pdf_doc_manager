@@ -1,6 +1,6 @@
-# GED
+# VeloLeaf
 
-GED is an Android-first Flutter application for importing, viewing, editing, signing, downloading, and sharing PDF documents offline.
+VeloLeaf is an Android-first Flutter application for importing, viewing, editing, signing, downloading, and sharing PDF documents offline.
 
 ## Features
 
