@@ -54,22 +54,28 @@ class PdfViewerBottomBar extends StatelessWidget {
                 icon: const Icon(Icons.chevron_left_rounded, size: 28),
               ),
               Expanded(
-                child: InkWell(
-                  onTap: isReady && totalPages > 1 ? onJumpToPage : null,
-                  borderRadius: BorderRadius.circular(10),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: AppSpacing.xs,
-                      horizontal: AppSpacing.xs,
-                    ),
-                    child: Text(
-                      totalPages > 0
-                          ? 'Page $currentPage of $totalPages'
-                          : 'Loading...',
-                      style: theme.textTheme.labelMedium,
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                child: Semantics(
+                  button: isReady && totalPages > 1,
+                  label: totalPages > 0
+                      ? 'Page $currentPage of $totalPages. Tap to jump to a page.'
+                      : 'Loading pages',
+                  child: InkWell(
+                    onTap: isReady && totalPages > 1 ? onJumpToPage : null,
+                    borderRadius: BorderRadius.circular(10),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppSpacing.xs,
+                        horizontal: AppSpacing.xs,
+                      ),
+                      child: Text(
+                        totalPages > 0
+                            ? 'Page $currentPage of $totalPages'
+                            : 'Loading...',
+                        style: theme.textTheme.labelMedium,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ),
                 ),

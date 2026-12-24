@@ -194,6 +194,19 @@ class PdfExportService {
     try {
       pdfDoc = pdfium.FPDF_LoadDocument(pathPtr.cast<Char>(), nullptr);
       if (pdfDoc == nullptr) {
+        final errCode = pdfium.FPDF_GetLastError();
+        if (errCode == 4) {
+          // FPDF_ERR_PASSWORD
+          throw const StorageException(
+            'This PDF is password-protected and cannot be edited.',
+          );
+        }
+        if (errCode == 3 || errCode == 5) {
+          // FPDF_ERR_FORMAT / FPDF_ERR_SECURITY
+          throw const StorageException(
+            'This PDF appears to be damaged or uses unsupported security.',
+          );
+        }
         throw const StorageException(
           'Could not open the original PDF for editing.',
         );

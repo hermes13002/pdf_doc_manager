@@ -79,7 +79,35 @@ class LocalStorageService {
     return total;
   }
 
-  /// Removes temporary files created by GED.
+  /// Removes temporary files older than [maxAge] so orphaned import/export/share
+  /// temp files do not accumulate while recent shared files remain readable.
+  Future<int> cleanupStaleTempFiles({
+    Duration maxAge = const Duration(hours: 24),
+  }) async {
+    final dirs = await initialize();
+    if (!await dirs.temp.exists()) {
+      return 0;
+    }
+    final cutoff = DateTime.now().subtract(maxAge);
+    var deletedCount = 0;
+
+    try {
+      await for (final entity in dirs.temp.list(recursive: true)) {
+        if (entity is File) {
+          final stat = await entity.stat();
+          if (stat.modified.isBefore(cutoff)) {
+            await entity.delete();
+            deletedCount++;
+          }
+        }
+      }
+    } catch (_) {
+      // Best-effort cleanup; never block app startup.
+    }
+    return deletedCount;
+  }
+
+  /// Removes temporary files created by VeloLeaf.
   Future<void> clearTempFiles() async {
     final dirs = await initialize();
     if (!await dirs.temp.exists()) {

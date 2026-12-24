@@ -16,10 +16,16 @@ final localStorageServiceProvider = Provider<LocalStorageService>((ref) {
   return LocalStorageService();
 });
 
-/// Lazily initializes all GED local storage directories.
+/// Lazily initializes all VeloLeaf local storage directories and cleans up
+/// stale temporary files (> 24h old) in the background.
 final storageDirectoriesProvider =
-    FutureProvider<AppStorageDirectories>((ref) {
-  return ref.watch(localStorageServiceProvider).initialize();
+    FutureProvider<AppStorageDirectories>((ref) async {
+  final service = ref.watch(localStorageServiceProvider);
+  final dirs = await service.initialize();
+  // Best-effort background cleanup; never blocks startup or recent shares.
+  // ignore: unawaited_futures
+  service.cleanupStaleTempFiles();
+  return dirs;
 });
 
 /// Reports total bytes currently used by GED managed directories.

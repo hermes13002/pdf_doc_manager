@@ -1,4 +1,4 @@
-package com.ged.ged
+package com.veloleaf.app
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -253,6 +253,9 @@ void main() {
 
     // Render SharingScreen and verify 'User confirmed' status badge
     await tester.pumpWidget(wrap(const SharingScreen()));
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
     await tester.pumpAndSettle();
 
     expect(find.text('Service Invoice'), findsOneWidget);

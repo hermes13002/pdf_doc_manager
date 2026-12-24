@@ -592,6 +592,22 @@ class _ActivePdfEditorState extends ConsumerState<_ActivePdfEditor>
         ),
         body: Column(
           children: [
+            if (editorState.activeTool == null &&
+                editorState.elements.isEmpty &&
+                editorState.isHydrated)
+              Container(
+                width: double.infinity,
+                color: colorScheme.surfaceContainerHighest,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.xs,
+                ),
+                child: Text(
+                  'Choose Text, Signature, Date, or Checkmark below to start editing.',
+                  style: theme.textTheme.bodySmall,
+                  textAlign: TextAlign.center,
+                ),
+              ),
             if (editorState.activeTool != null)
               Container(
                 width: double.infinity,

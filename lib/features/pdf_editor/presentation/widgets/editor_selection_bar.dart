@@ -3,11 +3,11 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../domain/models/editor_element.dart';
 
-const List<int> kEditorTextPalette = [
-  0xFF252A26, // Charcoal
-  0xFF245C48, // Forest green
-  0xFF1D4E89, // Navy blue
-  0xFF8C2D2A, // Deep red
+const List<(int argb, String label)> kEditorTextPalette = [
+  (0xFF252A26, 'Charcoal'),
+  (0xFF245C48, 'Forest green'),
+  (0xFF1D4E89, 'Navy blue'),
+  (0xFF8C2D2A, 'Deep red'),
 ];
 
 /// Contextual action and styling bar shown above the bottom toolbar whenever
@@ -140,32 +140,40 @@ class EditorSelectionBar extends StatelessWidget {
                       icon: const Icon(Icons.text_increase_rounded, size: 18),
                     ),
                     const SizedBox(width: AppSpacing.xs),
-                    for (final argb in kEditorTextPalette)
+                    for (final (argb, colorLabel) in kEditorTextPalette)
                       Padding(
                         padding: const EdgeInsets.only(right: AppSpacing.xs),
-                        child: InkWell(
-                          onTap: () => onColorChanged(argb),
-                          customBorder: const CircleBorder(),
-                          child: Container(
-                            width: 26,
-                            height: 26,
-                            decoration: BoxDecoration(
-                              color: Color(argb),
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: element.colorValue == argb
-                                    ? colorScheme.primary
-                                    : Colors.white,
-                                width: element.colorValue == argb ? 2.5 : 1.5,
+                        child: Semantics(
+                          button: true,
+                          selected: element.colorValue == argb,
+                          label: '$colorLabel text color',
+                          child: InkWell(
+                            onTap: () => onColorChanged(argb),
+                            customBorder: const CircleBorder(),
+                            child: Padding(
+                              padding: const EdgeInsets.all(6),
+                              child: Container(
+                                width: 28,
+                                height: 28,
+                                decoration: BoxDecoration(
+                                  color: Color(argb),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: element.colorValue == argb
+                                        ? colorScheme.primary
+                                        : Colors.white,
+                                    width: element.colorValue == argb ? 2.5 : 1.5,
+                                  ),
+                                ),
+                                child: element.colorValue == argb
+                                    ? const Icon(
+                                        Icons.check_rounded,
+                                        size: 14,
+                                        color: Colors.white,
+                                      )
+                                    : null,
                               ),
                             ),
-                            child: element.colorValue == argb
-                                ? const Icon(
-                                    Icons.check_rounded,
-                                    size: 14,
-                                    color: Colors.white,
-                                  )
-                                : null,
                           ),
                         ),
                       ),
@@ -198,8 +206,7 @@ class _CompactIconAction extends StatelessWidget {
     return IconButton(
       tooltip: tooltip,
       onPressed: onTap,
-      visualDensity: VisualDensity.compact,
-      constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
       icon: Icon(icon, size: 20, color: color),
     );
   }
