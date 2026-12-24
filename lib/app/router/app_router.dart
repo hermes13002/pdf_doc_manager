@@ -6,6 +6,7 @@ import '../../features/documents/presentation/screens/documents_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/pdf_editor/presentation/screens/pdf_editor_screen.dart';
 import '../../features/pdf_viewer/presentation/screens/pdf_viewer_screen.dart';
+import '../../features/personal_profile/presentation/screens/my_info_screen.dart';
 import '../../features/recipients/presentation/screens/contacts_screen.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
 import '../../features/sharing/presentation/screens/sharing_screen.dart';
@@ -67,6 +68,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoutes.myInfo,
+        builder: (context, state) => const MyInfoScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
         path: AppRoutes.pdfViewer,
         builder: (context, state) {
           final documentId = state.uri.queryParameters['id'];
@@ -78,7 +84,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.pdfEditor,
         builder: (context, state) {
           final documentId = state.uri.queryParameters['id'];
-          return PdfEditorScreen(documentId: documentId);
+          final startGuided = state.uri.queryParameters['guided'] == '1';
+          return PdfEditorScreen(
+            documentId: documentId,
+            startGuided: startGuided,
+          );
         },
       ),
       GoRoute(

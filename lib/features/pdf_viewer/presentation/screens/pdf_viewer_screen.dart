@@ -14,6 +14,8 @@ import '../../../documents/presentation/download_document_flow.dart';
 import '../../../documents/presentation/open_pdf_flow.dart';
 import '../../../documents/presentation/providers/document_providers.dart';
 import '../../../sharing/presentation/widgets/share_document_sheet.dart';
+import '../../../smart_forms/domain/models/detected_form_field.dart';
+import '../../../smart_forms/presentation/providers/smart_form_providers.dart';
 import '../providers/pdf_viewer_providers.dart';
 import '../widgets/pdf_viewer_bottom_bar.dart';
 
@@ -359,6 +361,17 @@ class _ActivePdfViewerState extends ConsumerState<_ActivePdfViewer> {
     final colorScheme = theme.colorScheme;
     final hasEditedVersion = widget.document.editedFilePath != null;
 
+    // Quietly auto-scan the original PDF in the background so users can jump
+    // straight into guided filling whenever interactive form fields exist.
+    final savedSession =
+        FormSessionState.tryDecode(widget.document.formSessionJson);
+    final detectedFieldsAsync = savedSession != null
+        ? AsyncValue.data(savedSession.fields)
+        : ref.watch(
+            detectedFormPreviewProvider(widget.document.originalFilePath),
+          );
+    final detectedCount = detectedFieldsAsync.value?.length ?? 0;
+
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -432,76 +445,130 @@ class _ActivePdfViewerState extends ConsumerState<_ActivePdfViewer> {
           ),
         ],
       ),
-      body: ColoredBox(
-        color: colorScheme.surfaceContainerHighest,
-        child: PdfViewer.file(
-          _displayedPath,
-          key: ValueKey(_displayedPath),
-          controller: _controller,
-          useProgressiveLoading: true,
-          params: PdfViewerParams(
-            backgroundColor: colorScheme.surfaceContainerHighest,
-            onViewerReady: _onViewerReady,
-            onPageChanged: _onPageChanged,
-            loadingBannerBuilder: (context, bytesDownloaded, totalBytes) {
-              return const Center(
-                child: CircularProgressIndicator(),
-              );
-            },
-            errorBannerBuilder: (context, error, stackTrace, documentRef) {
-              AppLogger.error(
-                'PDF viewer render error for id=${widget.document.id}',
-                error: error,
-                stackTrace: stackTrace,
-                name: 'GED.Viewer',
-              );
-              return Padding(
-                padding: const EdgeInsets.all(AppSpacing.screenPadding),
-                child: Center(
-                  child: AppEmptyState(
-                    icon: Icons.error_outline_rounded,
-                    title: 'Cannot display this PDF',
-                    description:
-                        'The file appears to be damaged or unreadable. Try opening another copy.',
-                    actionLabel: 'Open another PDF',
-                    onAction: () => openPdfImportFlow(
-                      context,
-                      ref,
-                      replaceCurrentRoute: true,
-                    ),
-                  ),
-                ),
-              );
-            },
-            viewerOverlayBuilder: (context, size, handleLinkTap) => [
-              PdfViewerScrollThumb(
-                controller: _controller,
-                orientation: ScrollbarOrientation.right,
-                thumbSize: const Size(36, 48),
-                thumbBuilder: (context, thumbSize, pageNumber, controller) {
-                  return DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: colorScheme.primary.withValues(alpha: 0.9),
-                      borderRadius: const BorderRadius.only(
-                        topLeft: Radius.circular(10),
-                        bottomLeft: Radius.circular(10),
-                      ),
-                    ),
+      body: Stack(
+        children: [
+          ColoredBox(
+            color: colorScheme.surfaceContainerHighest,
+            child: PdfViewer.file(
+              _displayedPath,
+              key: ValueKey(_displayedPath),
+              controller: _controller,
+              useProgressiveLoading: true,
+              params: PdfViewerParams(
+                backgroundColor: colorScheme.surfaceContainerHighest,
+                onViewerReady: _onViewerReady,
+                onPageChanged: _onPageChanged,
+                loadingBannerBuilder: (context, bytesDownloaded, totalBytes) {
+                  return const Center(
+                    child: CircularProgressIndicator(),
+                  );
+                },
+                errorBannerBuilder:
+                    (context, error, stackTrace, documentRef) {
+                  AppLogger.error(
+                    'PDF viewer render error for id=${widget.document.id}',
+                    error: error,
+                    stackTrace: stackTrace,
+                    name: 'GED.Viewer',
+                  );
+                  return Padding(
+                    padding: const EdgeInsets.all(AppSpacing.screenPadding),
                     child: Center(
-                      child: Text(
-                        pageNumber?.toString() ?? '',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: colorScheme.onPrimary,
-                          fontWeight: FontWeight.w700,
+                      child: AppEmptyState(
+                        icon: Icons.error_outline_rounded,
+                        title: 'Cannot display this PDF',
+                        description:
+                            'The file appears to be damaged or unreadable. Try opening another copy.',
+                        actionLabel: 'Open another PDF',
+                        onAction: () => openPdfImportFlow(
+                          context,
+                          ref,
+                          replaceCurrentRoute: true,
                         ),
                       ),
                     ),
                   );
                 },
+                viewerOverlayBuilder: (context, size, handleLinkTap) => [
+                  PdfViewerScrollThumb(
+                    controller: _controller,
+                    orientation: ScrollbarOrientation.right,
+                    thumbSize: const Size(36, 48),
+                    thumbBuilder:
+                        (context, thumbSize, pageNumber, controller) {
+                      return DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: colorScheme.primary.withValues(alpha: 0.9),
+                          borderRadius: const BorderRadius.only(
+                            topLeft: Radius.circular(10),
+                            bottomLeft: Radius.circular(10),
+                          ),
+                        ),
+                        child: Center(
+                          child: Text(
+                            pageNumber?.toString() ?? '',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: colorScheme.onPrimary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
+          if (detectedCount > 0)
+            Positioned(
+              left: AppSpacing.md,
+              right: AppSpacing.md,
+              bottom: AppSpacing.md,
+              child: Center(
+                child: Material(
+                  elevation: 1.5,
+                  color: colorScheme.surface,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(color: colorScheme.primary, width: 1.2),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => context.push(
+                      '${AppRoutes.pdfEditor}?id=${widget.document.id}&guided=1',
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                        vertical: AppSpacing.sm,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.assignment_outlined,
+                            size: 18,
+                            color: colorScheme.primary,
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          Text(
+                            savedSession != null
+                                ? 'Continue form ($detectedCount ${detectedCount == 1 ? 'field' : 'fields'})'
+                                : 'Fill form ($detectedCount ${detectedCount == 1 ? 'field' : 'fields'})',
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: colorScheme.primary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
       bottomNavigationBar: PdfViewerBottomBar(
         currentPage: _currentPage,

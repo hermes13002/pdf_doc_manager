@@ -15,6 +15,9 @@ abstract class DocumentRepository {
   /// Persists the in-progress editor draft without modifying exported PDFs or status.
   Future<void> saveDraftAnnotations(String id, String annotationsJson);
 
+  /// Persists the smart-form detection/filling session state for later resumption.
+  Future<void> saveFormSession(String id, String formSessionJson);
+
   Future<void> deleteById(String id);
 }
 

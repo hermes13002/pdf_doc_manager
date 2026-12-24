@@ -4,6 +4,8 @@ import 'package:ged/core/database/app_database.dart';
 import 'package:ged/core/utils/id_generator.dart';
 import 'package:ged/features/documents/data/repositories/drift_document_repository.dart';
 import 'package:ged/features/documents/domain/models/document_item.dart';
+import 'package:ged/features/personal_profile/data/repositories/drift_user_profile_repository.dart';
+import 'package:ged/features/personal_profile/domain/models/user_profile.dart';
 import 'package:ged/features/recipients/data/repositories/drift_recipient_repository.dart';
 import 'package:ged/features/recipients/domain/models/recipient.dart';
 import 'package:ged/features/sharing/data/repositories/drift_share_history_repository.dart';
@@ -17,6 +19,7 @@ void main() {
   late DriftRecipientRepository recipientRepo;
   late DriftSignatureRepository signatureRepo;
   late DriftShareHistoryRepository shareRepo;
+  late DriftUserProfileRepository profileRepo;
 
   setUp(() {
     db = AppDatabase(NativeDatabase.memory());
@@ -24,6 +27,7 @@ void main() {
     recipientRepo = DriftRecipientRepository(db);
     signatureRepo = DriftSignatureRepository(db);
     shareRepo = DriftShareHistoryRepository(db);
+    profileRepo = DriftUserProfileRepository(db);
   });
 
   tearDown(() async {
@@ -57,10 +61,44 @@ void main() {
     expect(noMatches, isEmpty);
 
     await documentRepo.saveDraftAnnotations(doc.id, '[{"id":"draft-1"}]');
+    await documentRepo.saveFormSession(doc.id, '{"fields":[]}');
     final withDraft = await documentRepo.getById(doc.id);
     expect(withDraft!.annotationsJson, '[{"id":"draft-1"}]');
+    expect(withDraft.formSessionJson, '{"fields":[]}');
     expect(withDraft.originalFilePath, doc.originalFilePath);
     expect(withDraft.status, DocumentStatus.edited);
+  });
+
+  test('persists and clears user profile with custom fields', () async {
+    expect((await profileRepo.getProfile()).isEmpty, isTrue);
+
+    await profileRepo.saveProfile(
+      const UserProfile(
+        firstName: 'Ada',
+        lastName: 'Byron',
+        email: 'ada@veloleaf.app',
+        customFields: [
+          CustomProfileField(
+            id: 'c1',
+            label: 'Company',
+            value: 'Analytical Labs',
+          ),
+        ],
+      ),
+    );
+
+    final loaded = await profileRepo.getProfile();
+    expect(loaded.firstName, 'Ada');
+    expect(loaded.effectiveFullName, 'Ada Byron');
+    expect(loaded.customFields, hasLength(1));
+    expect(loaded.customFields.first.label, 'Company');
+    expect(loaded.autofillEnabled, isTrue);
+
+    await profileRepo.setAutofillEnabled(false);
+    expect((await profileRepo.getProfile()).autofillEnabled, isFalse);
+
+    await profileRepo.clearProfile();
+    expect((await profileRepo.getProfile()).isEmpty, isTrue);
   });
 
   test('persists recipients, signatures, and share history with foreign keys',

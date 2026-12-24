@@ -5,6 +5,7 @@ import 'tables/documents_table.dart';
 import 'tables/recipients_table.dart';
 import 'tables/saved_signatures_table.dart';
 import 'tables/share_history_table.dart';
+import 'tables/user_profile_table.dart';
 
 part 'app_database.g.dart';
 
@@ -15,13 +16,14 @@ part 'app_database.g.dart';
     RecipientsTable,
     ShareHistoryTable,
     SavedSignaturesTable,
+    UserProfileTable,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -72,6 +74,13 @@ class AppDatabase extends _$AppDatabase {
             await migrator.addColumn(
               documentsTable,
               documentsTable.annotationsJson,
+            );
+          }
+          if (from < 4) {
+            await migrator.createTable(userProfileTable);
+            await migrator.addColumn(
+              documentsTable,
+              documentsTable.formSessionJson,
             );
           }
         },

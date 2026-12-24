@@ -17,6 +17,17 @@ import '../../../documents/domain/models/document_item.dart';
 import '../../../documents/domain/repositories/document_repository.dart';
 import '../../../documents/presentation/providers/document_providers.dart';
 import '../../../pdf_viewer/presentation/providers/pdf_viewer_providers.dart';
+import '../../../personal_profile/domain/models/user_profile.dart';
+import '../../../personal_profile/domain/services/autofill_matcher.dart';
+import '../../../personal_profile/presentation/providers/user_profile_providers.dart';
+import '../../../personal_profile/presentation/widgets/my_info_picker_sheet.dart';
+import '../../../smart_forms/domain/models/detected_form_field.dart';
+import '../../../smart_forms/presentation/providers/smart_form_providers.dart';
+import '../../../smart_forms/presentation/widgets/autofill_review_sheet.dart';
+import '../../../smart_forms/presentation/widgets/form_checklist_sheet.dart';
+import '../../../smart_forms/presentation/widgets/form_field_highlight_overlay.dart';
+import '../../../smart_forms/presentation/widgets/guided_field_stepper_bar.dart';
+import '../../../smart_forms/presentation/widgets/manual_field_dialogs.dart';
 import '../../domain/models/editor_element.dart';
 import '../../domain/utils/pdf_coordinate_converter.dart';
 import '../providers/pdf_editor_controller.dart';
@@ -33,9 +44,14 @@ import '../widgets/text_element_dialog.dart';
 /// and checkmarks with sticky tools, alignment guides, contextual styling bar,
 /// persisted re-editing, undo/redo, and non-destructive PDFium export.
 class PdfEditorScreen extends ConsumerWidget {
-  const PdfEditorScreen({this.documentId, super.key});
+  const PdfEditorScreen({
+    this.documentId,
+    this.startGuided = false,
+    super.key,
+  });
 
   final String? documentId;
+  final bool startGuided;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -105,7 +121,10 @@ class PdfEditorScreen extends ConsumerWidget {
             if (!exists) {
               return _MissingOriginalScaffold(title: document.title);
             }
-            return _ActivePdfEditor(document: document);
+            return _ActivePdfEditor(
+              document: document,
+              startGuided: startGuided,
+            );
           },
         );
       },
@@ -138,9 +157,13 @@ class _MissingOriginalScaffold extends StatelessWidget {
 }
 
 class _ActivePdfEditor extends ConsumerStatefulWidget {
-  const _ActivePdfEditor({required this.document});
+  const _ActivePdfEditor({
+    required this.document,
+    this.startGuided = false,
+  });
 
   final DocumentItem document;
+  final bool startGuided;
 
   @override
   ConsumerState<_ActivePdfEditor> createState() => _ActivePdfEditorState();
@@ -150,15 +173,20 @@ class _ActivePdfEditorState extends ConsumerState<_ActivePdfEditor>
     with WidgetsBindingObserver {
   final PdfViewerController _viewerController = PdfViewerController();
   bool _isInteractingWithElement = false;
+  bool _isViewerReady = false;
   int _guidesPageIndex = -1;
   AlignmentGuides _activeGuides = AlignmentGuides.empty;
   double _lastPageWidthPt = 595.0;
   double _lastPageHeightPt = 842.0;
+  String? _lastFocusedFieldId;
+  bool _hasShownCompletionPrompt = false;
 
   Timer? _autosaveTimer;
   DocumentRepository? _cachedDocumentRepo;
   String? _pendingDraftJson;
   String? _lastSavedDraftJson;
+  String? _pendingFormSessionJson;
+  String? _lastSavedFormSessionJson;
   bool _isAutosaving = false;
   bool _showDraftSavedBadge = false;
 
@@ -168,12 +196,18 @@ class _ActivePdfEditorState extends ConsumerState<_ActivePdfEditor>
     WidgetsBinding.instance.addObserver(this);
     _cachedDocumentRepo = ref.read(documentRepositoryProvider);
     _lastSavedDraftJson = widget.document.annotationsJson;
+    _lastSavedFormSessionJson = widget.document.formSessionJson;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) {
         return;
       }
       final saved = EditorElement.decodeList(widget.document.annotationsJson);
       ref.read(pdfEditorControllerProvider.notifier).loadElements(saved);
+      ref.read(smartFormControllerProvider.notifier).hydrateOrScan(
+            filePath: widget.document.originalFilePath,
+            savedSessionJson: widget.document.formSessionJson,
+            autoEnterGuidedIfFound: widget.startGuided,
+          );
     });
   }
 
@@ -187,12 +221,19 @@ class _ActivePdfEditorState extends ConsumerState<_ActivePdfEditor>
 
   void _flushPendingDraftOnDispose() {
     final repo = _cachedDocumentRepo;
-    final pending = _pendingDraftJson;
-    if (repo == null || pending == null || pending == _lastSavedDraftJson) {
+    if (repo == null) {
       return;
     }
-    _lastSavedDraftJson = pending;
-    repo.saveDraftAnnotations(widget.document.id, pending);
+    final pendingDraft = _pendingDraftJson;
+    if (pendingDraft != null && pendingDraft != _lastSavedDraftJson) {
+      _lastSavedDraftJson = pendingDraft;
+      repo.saveDraftAnnotations(widget.document.id, pendingDraft);
+    }
+    final pendingSession = _pendingFormSessionJson;
+    if (pendingSession != null && pendingSession != _lastSavedFormSessionJson) {
+      _lastSavedFormSessionJson = pendingSession;
+      repo.saveFormSession(widget.document.id, pendingSession);
+    }
   }
 
   @override
@@ -214,13 +255,24 @@ class _ActivePdfEditorState extends ConsumerState<_ActivePdfEditor>
 
   Future<void> _flushDraftSave({required bool updateUi}) async {
     final editorState = ref.read(pdfEditorControllerProvider);
+    final formState = ref.read(smartFormControllerProvider);
     if (!editorState.isHydrated || editorState.isSaving) {
       return;
     }
 
-    final encoded = EditorElement.encodeList(editorState.elements);
-    _pendingDraftJson = encoded;
-    if (encoded == _lastSavedDraftJson) {
+    final encodedDraft = EditorElement.encodeList(editorState.elements);
+    _pendingDraftJson = encodedDraft;
+    final shouldSaveDraft = encodedDraft != _lastSavedDraftJson;
+
+    String? encodedSession;
+    var shouldSaveSession = false;
+    if (formState.hasScanned) {
+      encodedSession = formState.toJsonString();
+      _pendingFormSessionJson = encodedSession;
+      shouldSaveSession = encodedSession != _lastSavedFormSessionJson;
+    }
+
+    if (!shouldSaveDraft && !shouldSaveSession) {
       return;
     }
 
@@ -231,10 +283,15 @@ class _ActivePdfEditorState extends ConsumerState<_ActivePdfEditor>
     }
 
     try {
-      await ref
-          .read(documentRepositoryProvider)
-          .saveDraftAnnotations(widget.document.id, encoded);
-      _lastSavedDraftJson = encoded;
+      final repo = ref.read(documentRepositoryProvider);
+      if (shouldSaveDraft) {
+        await repo.saveDraftAnnotations(widget.document.id, encodedDraft);
+        _lastSavedDraftJson = encodedDraft;
+      }
+      if (shouldSaveSession && encodedSession != null) {
+        await repo.saveFormSession(widget.document.id, encodedSession);
+        _lastSavedFormSessionJson = encodedSession;
+      }
       ref.invalidate(viewerDocumentProvider(widget.document.id));
       AppLogger.info(
         'Autosaved draft: id=${widget.document.id}, elements=${editorState.elements.length}',
@@ -268,8 +325,10 @@ class _ActivePdfEditorState extends ConsumerState<_ActivePdfEditor>
     if (!mounted) {
       return;
     }
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
     if (hadChanges) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         const SnackBar(
           duration: Duration(seconds: 2),
           content: Text('Draft saved — you can continue editing anytime.'),
@@ -359,6 +418,19 @@ class _ActivePdfEditorState extends ConsumerState<_ActivePdfEditor>
             colorValue: AppColors.primary.toARGB32(),
           ).clampToPage(pageWidth: page.width, pageHeight: page.height),
         );
+      case EditorElementType.radioMark:
+        controller.addElement(
+          EditorElement(
+            id: IdGenerator.next(),
+            pageIndex: pageIndex,
+            x: point.dx - 10,
+            y: point.dy - 10,
+            width: 20,
+            height: 20,
+            type: EditorElementType.radioMark,
+            colorValue: AppColors.primary.toARGB32(),
+          ).clampToPage(pageWidth: page.width, pageHeight: page.height),
+        );
       case EditorElementType.drawnSignature:
       case EditorElementType.importedSignature:
         await _openSignaturePickerForPage(pageIndex, point, page);
@@ -441,8 +513,208 @@ class _ActivePdfEditorState extends ConsumerState<_ActivePdfEditor>
     }
   }
 
+  Future<void> _insertFromMyInfo() async {
+    final picked = await showMyInfoPickerSheet(context);
+    if (picked == null || !mounted) {
+      return;
+    }
+    final currentPageNumber = _viewerController.pageNumber ?? 1;
+    final pageIndex = (currentPageNumber - 1).clamp(0, 9999);
+    final value = picked.value;
+    const fontSize = 14.0;
+    final width =
+        (value.length * fontSize * 0.56).clamp(110.0, _lastPageWidthPt * 0.78);
+    final height = (fontSize * 1.45).clamp(26.0, 120.0);
+
+    ref.read(pdfEditorControllerProvider.notifier).addElement(
+          EditorElement(
+            id: IdGenerator.next(),
+            pageIndex: pageIndex,
+            x: 72,
+            y: 160,
+            width: width,
+            height: height,
+            type: picked.isDate
+                ? EditorElementType.date
+                : EditorElementType.text,
+            text: value,
+            fontSize: fontSize,
+            colorValue: AppColors.textPrimary.toARGB32(),
+          ).clampToPage(
+            pageWidth: _lastPageWidthPt,
+            pageHeight: _lastPageHeightPt,
+          ),
+          keepToolActive: false,
+        );
+  }
+
+  Future<void> _scrollToFormField(DetectedFormField field) async {
+    if (!_isViewerReady) {
+      return;
+    }
+    final pageNumber = field.pageIndex + 1;
+    final doc = _viewerController.document;
+    if (pageNumber < 1 || pageNumber > doc.pages.length) {
+      return;
+    }
+    final page = doc.pages[field.pageIndex];
+    final pdfRect = PdfCoordinateConverter.displayRectToPdfRect(
+      displayRect: field.displayRect.inflate(24),
+      unrotatedPageWidth: page.width,
+      unrotatedPageHeight: page.height,
+    );
+    try {
+      await _viewerController.goToRectInsidePage(
+        pageNumber: pageNumber,
+        rect: PdfRect(pdfRect.left, pdfRect.bottom, pdfRect.right, pdfRect.top),
+        anchor: PdfPageAnchor.center,
+      );
+    } catch (_) {
+      await _viewerController.goToPage(pageNumber: pageNumber);
+    }
+  }
+
+  Future<void> _openFormChecklist() async {
+    final formState = ref.read(smartFormControllerProvider);
+    final formController = ref.read(smartFormControllerProvider.notifier);
+    final elements = ref.read(pdfEditorControllerProvider).elements;
+    final profile = ref.read(userProfileProvider).value ?? const UserProfile();
+    final suggestions = formController.buildAutofillSuggestions(profile);
+
+    await showFormChecklistSheet(
+      context,
+      session: formState,
+      elements: elements,
+      autofillMatchCount: suggestions.length,
+      onSelectField: (field) {
+        formController.setActiveField(field.id);
+        _scrollToFormField(field);
+      },
+      onReviewAutofill: _openAutofillReview,
+      onRescan: () => formController.scanDocument(
+        widget.document.originalFilePath,
+        autoEnterGuidedIfFound: true,
+      ),
+      onAddField: _addManualFormField,
+    );
+  }
+
+  Future<void> _addManualFormField() async {
+    final spec = await showAddManualFieldDialog(context);
+    if (spec == null || !mounted) {
+      return;
+    }
+    final pageIndex = ((_viewerController.pageNumber ?? 1) - 1).clamp(0, 9999);
+    final created = ref.read(smartFormControllerProvider.notifier).addManualField(
+          pageIndex: pageIndex,
+          label: spec.label,
+          type: spec.type,
+          pageWidth: _lastPageWidthPt,
+          pageHeight: _lastPageHeightPt,
+        );
+    _hasShownCompletionPrompt = false;
+    await _scrollToFormField(created);
+  }
+
+  Future<void> _renameActiveFormField(DetectedFormField field) async {
+    final nextLabel = await showRenameFieldDialog(
+      context,
+      currentLabel: field.label,
+    );
+    if (nextLabel == null || !mounted) {
+      return;
+    }
+    ref
+        .read(smartFormControllerProvider.notifier)
+        .updateFieldLabel(field.id, nextLabel);
+  }
+
+  Future<void> _maybeShowCompletionPrompt() async {
+    if (_hasShownCompletionPrompt || !mounted) {
+      return;
+    }
+    final formState = ref.read(smartFormControllerProvider);
+    final elements = ref.read(pdfEditorControllerProvider).elements;
+    if (!formState.hasFields || !formState.isGuidedMode) {
+      return;
+    }
+    final pending = formState.pendingCount(elements);
+    final completed = formState.completedCount(elements);
+    final skipped = formState.skippedCount(elements);
+    if (pending > 0 || completed == 0) {
+      return;
+    }
+
+    _hasShownCompletionPrompt = true;
+    final action = await showFormCompletedSheet(
+      context,
+      completedCount: completed,
+      totalCount: formState.fields.length,
+      skippedCount: skipped,
+    );
+    if (!mounted || action == null) {
+      return;
+    }
+    switch (action) {
+      case FormCompletedAction.save:
+        await _saveEditedPdf();
+      case FormCompletedAction.reviewChecklist:
+        await _openFormChecklist();
+      case FormCompletedAction.keepEditing:
+        break;
+    }
+  }
+
+  Future<void> _openAutofillReview() async {
+    final formController = ref.read(smartFormControllerProvider.notifier);
+    final profile = ref.read(userProfileProvider).value ?? const UserProfile();
+    final suggestions = formController.buildAutofillSuggestions(profile);
+    if (suggestions.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No unfilled fields match your saved My Info yet.'),
+        ),
+      );
+      return;
+    }
+
+    final approved = await showAutofillReviewSheet(
+      context,
+      suggestions: suggestions,
+    );
+    if (approved == null || !mounted) {
+      return;
+    }
+    formController.applyAutofillItems(approved);
+    final count = approved.where((item) => item.selected).length;
+    if (count > 0 && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 2),
+          content: Text(
+            'Filled $count ${count == 1 ? 'field' : 'fields'}. Review or edit anytime.',
+          ),
+        ),
+      );
+      _maybeShowCompletionPrompt();
+    }
+  }
+
+  Future<void> _pickSignatureForFormField(DetectedFormField field) async {
+    final picked = await showSignaturePickerSheet(context);
+    if (picked == null || !mounted) {
+      return;
+    }
+    ref.read(smartFormControllerProvider.notifier).applySignature(
+          field,
+          signature: picked.signature,
+          isImported: picked.isImported,
+        );
+  }
+
   Future<void> _saveEditedPdf() async {
     final editorState = ref.read(pdfEditorControllerProvider);
+    final formState = ref.read(smartFormControllerProvider);
     if (editorState.isSaving || editorState.elements.isEmpty) {
       return;
     }
@@ -450,12 +722,17 @@ class _ActivePdfEditorState extends ConsumerState<_ActivePdfEditor>
     final controller = ref.read(pdfEditorControllerProvider.notifier);
     controller.setSaving(true);
     try {
+      final sessionJson =
+          formState.hasScanned ? formState.toJsonString() : null;
       final updated = await ref.read(pdfExportServiceProvider).exportEditedPdf(
             document: widget.document,
             elements: editorState.elements,
+            formSessionJson: sessionJson,
+            flattenAcroForms: formState.hasAcroFormFields,
           );
       _autosaveTimer?.cancel();
       _lastSavedDraftJson = updated.annotationsJson;
+      _lastSavedFormSessionJson = updated.formSessionJson;
       ref.invalidate(storageUsageBytesProvider);
       ref.invalidate(viewerDocumentProvider(widget.document.id));
       controller.markSaved();
@@ -469,14 +746,24 @@ class _ActivePdfEditorState extends ConsumerState<_ActivePdfEditor>
       if (!mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
+      final router = GoRouter.of(context);
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
         SnackBar(
+          persist: false,
+          duration: const Duration(seconds: 4),
           content: const Text('Edited PDF saved safely (original unchanged).'),
           action: SnackBarAction(
             label: 'View',
-            onPressed: () => context.pushReplacement(
-              '${AppRoutes.pdfViewer}?id=${updated.id}',
-            ),
+            onPressed: () {
+              if (!mounted) {
+                return;
+              }
+              router.pushReplacement(
+                '${AppRoutes.pdfViewer}?id=${updated.id}',
+              );
+            },
           ),
         ),
       );
@@ -519,9 +806,41 @@ class _ActivePdfEditorState extends ConsumerState<_ActivePdfEditor>
       }
     });
 
+    ref.listen<FormSessionState>(smartFormControllerProvider, (previous, next) {
+      if (next.hasScanned && previous != next) {
+        _pendingFormSessionJson = next.toJsonString();
+        _scheduleAutosave();
+      }
+      final nextField = next.activeField;
+      if (next.isGuidedMode &&
+          nextField != null &&
+          nextField.id != _lastFocusedFieldId) {
+        _lastFocusedFieldId = nextField.id;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            _scrollToFormField(nextField);
+          }
+        });
+      }
+    });
+
     final editorState = ref.watch(pdfEditorControllerProvider);
     final editorController = ref.read(pdfEditorControllerProvider.notifier);
+    final formState = ref.watch(smartFormControllerProvider);
+    final formController = ref.read(smartFormControllerProvider.notifier);
+    final profile =
+        ref.watch(userProfileProvider).value ?? const UserProfile();
     final selectedElement = editorState.selectedElement;
+    final activeFormField =
+        formState.isGuidedMode ? formState.activeField : null;
+    final activeSuggestion = activeFormField == null
+        ? null
+        : AutofillMatcher.match(
+            profile: profile,
+            label: activeFormField.label,
+            rawFieldName: activeFormField.rawFieldName,
+            isDateField: activeFormField.type == FormFieldType.date,
+          );
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
@@ -592,7 +911,46 @@ class _ActivePdfEditorState extends ConsumerState<_ActivePdfEditor>
         ),
         body: Column(
           children: [
-            if (editorState.activeTool == null &&
+            if (!formState.isGuidedMode && formState.hasFields)
+              Container(
+                width: double.infinity,
+                color: colorScheme.primaryContainer,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: 4,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.assignment_outlined,
+                      size: 18,
+                      color: colorScheme.primary,
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Expanded(
+                      child: Text(
+                        '${formState.completedCount(editorState.elements)} of '
+                        '${formState.fields.length} form fields completed',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colorScheme.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        editorController.selectTool(null);
+                        editorController.selectElement(null);
+                        formController.setGuidedMode(true);
+                      },
+                      child: const Text('Fill form'),
+                    ),
+                  ],
+                ),
+              ),
+            if (!formState.isGuidedMode &&
+                !formState.hasFields &&
+                editorState.activeTool == null &&
                 editorState.elements.isEmpty &&
                 editorState.isHydrated)
               Container(
@@ -603,12 +961,12 @@ class _ActivePdfEditorState extends ConsumerState<_ActivePdfEditor>
                   vertical: AppSpacing.xs,
                 ),
                 child: Text(
-                  'Choose Text, Signature, Date, or Checkmark below to start editing.',
+                  'Choose Text, Signature, Date, Check, or My Info below to start editing.',
                   style: theme.textTheme.bodySmall,
                   textAlign: TextAlign.center,
                 ),
               ),
-            if (editorState.activeTool != null)
+            if (!formState.isGuidedMode && editorState.activeTool != null)
               Container(
                 width: double.infinity,
                 color: colorScheme.primaryContainer,
@@ -651,10 +1009,25 @@ class _ActivePdfEditorState extends ConsumerState<_ActivePdfEditor>
                     backgroundColor: colorScheme.surfaceContainerHighest,
                     panEnabled: !_isInteractingWithElement,
                     scaleEnabled: !_isInteractingWithElement,
+                    onViewerReady: (doc, controller) {
+                      if (!mounted) {
+                        return;
+                      }
+                      setState(() => _isViewerReady = true);
+                      final active =
+                          ref.read(smartFormControllerProvider).activeField;
+                      if (ref.read(smartFormControllerProvider).isGuidedMode &&
+                          active != null) {
+                        _lastFocusedFieldId = active.id;
+                        _scrollToFormField(active);
+                      }
+                    },
                     pageOverlaysBuilder: (context, pageRect, page) {
                       final pageIndex = page.pageNumber - 1;
                       final pageElements =
                           editorState.elementsForPage(pageIndex);
+                      final pageFormFields =
+                          formState.fieldsForPage(pageIndex);
 
                       return [
                         // Tap-to-place layer sits underneath existing elements.
@@ -668,6 +1041,19 @@ class _ActivePdfEditorState extends ConsumerState<_ActivePdfEditor>
                             ),
                           ),
                         ),
+                        if (formState.isGuidedMode && pageFormFields.isNotEmpty)
+                          FormFieldHighlightOverlay(
+                            fields: pageFormFields,
+                            elements: editorState.elements,
+                            activeFieldId: formState.activeFieldId,
+                            pageRectSize: pageRect.size,
+                            pageWidthPt: page.width,
+                            pageHeightPt: page.height,
+                            onTapField: (field) {
+                              formController.setActiveField(field.id);
+                              _scrollToFormField(field);
+                            },
+                          ),
                         if (_guidesPageIndex == pageIndex)
                           AlignmentGuidesOverlay(
                             guides: _activeGuides,
@@ -680,14 +1066,25 @@ class _ActivePdfEditorState extends ConsumerState<_ActivePdfEditor>
                           EditorElementOverlay(
                             key: ValueKey(element.id),
                             element: element,
-                            selected:
+                            selected: !formState.isGuidedMode &&
                                 editorState.selectedElementId == element.id,
                             siblingElements: pageElements,
                             pageRectSize: pageRect.size,
                             pageWidthPt: page.width,
                             pageHeightPt: page.height,
-                            onSelect: () =>
-                                editorController.selectElement(element.id),
+                            onSelect: () {
+                              if (formState.isGuidedMode) {
+                                final match = pageFormFields.where(
+                                  (f) => f.linkedElementId == element.id,
+                                );
+                                if (match.isNotEmpty) {
+                                  formController
+                                      .setActiveField(match.first.id);
+                                  return;
+                                }
+                              }
+                              editorController.selectElement(element.id);
+                            },
                             onDoubleTap: () => _editElement(element),
                             onDragStart: editorController.beginGesture,
                             onInteractionChanged: (active) {
@@ -718,42 +1115,104 @@ class _ActivePdfEditorState extends ConsumerState<_ActivePdfEditor>
             ),
           ],
         ),
-        bottomNavigationBar: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (selectedElement != null)
-              EditorSelectionBar(
-                element: selectedElement,
-                onEdit: () => _editElement(selectedElement),
-                onDuplicate: () => editorController.duplicateElement(
-                  selectedElement.id,
-                  pageWidth: _lastPageWidthPt,
-                  pageHeight: _lastPageHeightPt,
+        bottomNavigationBar: activeFormField != null
+            ? GuidedFieldStepperBar(
+                session: formState,
+                elements: editorState.elements,
+                activeField: activeFormField,
+                suggestion: activeSuggestion,
+                onApplyText: (val) => formController.applyTextValue(
+                  activeFormField,
+                  val,
                 ),
-                onNudge: (dx, dy) => editorController.nudgeSelected(
+                onApplyDate: (val) => formController.applyTextValue(
+                  activeFormField,
+                  val,
+                  isDate: true,
+                ),
+                onToggleCheckbox: (checked) => formController.toggleCheckbox(
+                  activeFormField,
+                  checked,
+                ),
+                onSelectRadioOption: (option) =>
+                    formController.selectRadioOption(option),
+                onPickSignature: () =>
+                    _pickSignatureForFormField(activeFormField),
+                onPrevious: formController.goToPreviousField,
+                onSkip: () {
+                  formController.skipField(activeFormField.id);
+                  _maybeShowCompletionPrompt();
+                },
+                onNext: () {
+                  final beforePending =
+                      formState.pendingCount(editorState.elements);
+                  if (beforePending == 0 &&
+                      formState.completedCount(editorState.elements) > 0) {
+                    _maybeShowCompletionPrompt();
+                  } else {
+                    formController.goToNextField();
+                  }
+                },
+                onOpenChecklist: _openFormChecklist,
+                onExitGuided: () => formController.setGuidedMode(false),
+                onAdjustBounds: ({
+                  double dx = 0,
+                  double dy = 0,
+                  double dWidth = 0,
+                  double dHeight = 0,
+                }) =>
+                    formController.updateFieldBounds(
+                  activeFormField.id,
                   dx: dx,
                   dy: dy,
+                  dWidth: dWidth,
+                  dHeight: dHeight,
                   pageWidth: _lastPageWidthPt,
                   pageHeight: _lastPageHeightPt,
                 ),
-                onDelete: editorController.deleteSelected,
-                onFontSizeChanged: (size) =>
-                    editorController.updateSelectedStyle(fontSize: size),
-                onColorChanged: (color) =>
-                    editorController.updateSelectedStyle(colorValue: color),
+                onRenameField: () => _renameActiveFormField(activeFormField),
+                onRemoveField: () =>
+                    formController.removeField(activeFormField.id),
+              )
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (selectedElement != null)
+                    EditorSelectionBar(
+                      element: selectedElement,
+                      onEdit: () => _editElement(selectedElement),
+                      onDuplicate: () => editorController.duplicateElement(
+                        selectedElement.id,
+                        pageWidth: _lastPageWidthPt,
+                        pageHeight: _lastPageHeightPt,
+                      ),
+                      onNudge: (dx, dy) => editorController.nudgeSelected(
+                        dx: dx,
+                        dy: dy,
+                        pageWidth: _lastPageWidthPt,
+                        pageHeight: _lastPageHeightPt,
+                      ),
+                      onDelete: editorController.deleteSelected,
+                      onFontSizeChanged: (size) =>
+                          editorController.updateSelectedStyle(fontSize: size),
+                      onColorChanged: (color) =>
+                          editorController.updateSelectedStyle(
+                        colorValue: color,
+                      ),
+                    ),
+                  EditorBottomToolbar(
+                    activeTool: editorState.activeTool,
+                    onSelectText: () =>
+                        editorController.selectTool(EditorElementType.text),
+                    onSelectSignature: _openSignaturePickerForCurrentPage,
+                    onSelectDate: () =>
+                        editorController.selectTool(EditorElementType.date),
+                    onSelectCheckmark: () => editorController
+                        .selectTool(EditorElementType.checkmark),
+                    onSelectMyInfo: _insertFromMyInfo,
+                  ),
+                ],
               ),
-            EditorBottomToolbar(
-              activeTool: editorState.activeTool,
-              onSelectText: () =>
-                  editorController.selectTool(EditorElementType.text),
-              onSelectSignature: _openSignaturePickerForCurrentPage,
-              onSelectDate: () =>
-                  editorController.selectTool(EditorElementType.date),
-              onSelectCheckmark: () =>
-                  editorController.selectTool(EditorElementType.checkmark),
-            ),
-          ],
-        ),
       ),
     );
   }

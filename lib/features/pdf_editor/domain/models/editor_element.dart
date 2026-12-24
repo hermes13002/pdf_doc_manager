@@ -8,7 +8,8 @@ enum EditorElementType {
   drawnSignature('Signature'),
   importedSignature('Signature'),
   date('Date'),
-  checkmark('Checkmark');
+  checkmark('Checkmark'),
+  radioMark('Radio mark');
 
   const EditorElementType(this.label);
 

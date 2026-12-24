@@ -34,11 +34,11 @@ class SettingsSectionCard extends StatelessWidget {
             ),
           ),
         ),
-        Container(
-          decoration: BoxDecoration(
-            color: colorScheme.surface,
+        Material(
+          color: colorScheme.surface,
+          shape: RoundedRectangleBorder(
             borderRadius: AppRadius.lgBorder,
-            border: Border.all(color: colorScheme.outline),
+            side: BorderSide(color: colorScheme.outline),
           ),
           clipBehavior: Clip.antiAlias,
           child: Column(

@@ -50,7 +50,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Home screen content
-    expect(find.text('VeloLeaf'), findsOneWidget);
+    expect(find.text('Ready to sign?'), findsOneWidget);
     expect(find.text('Open PDF'), findsOneWidget);
     expect(find.text('My Documents'), findsOneWidget);
     expect(find.text('Saved Contacts'), findsOneWidget);
@@ -72,6 +72,12 @@ void main() {
     await tester.tap(find.widgetWithText(NavigationDestination, 'Settings'));
     await tester.pumpAndSettle();
     expect(find.text('Theme preference'), findsOneWidget);
+    expect(find.text('My Info'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('About VeloLeaf'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('Local storage'), findsOneWidget);
     expect(find.text('Privacy'), findsOneWidget);
     expect(find.text('About VeloLeaf'), findsOneWidget);

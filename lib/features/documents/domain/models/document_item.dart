@@ -33,6 +33,7 @@ class DocumentItem {
     required this.updatedAt,
     this.lastOpenedAt,
     this.annotationsJson,
+    this.formSessionJson,
   });
 
   final String id;
@@ -51,6 +52,9 @@ class DocumentItem {
   /// Serialized JSON of editable elements so users can reopen and continue editing.
   final String? annotationsJson;
 
+  /// Serialized JSON of detected smart-form fields and skip states.
+  final String? formSessionJson;
+
   DocumentItem copyWith({
     String? id,
     String? title,
@@ -65,6 +69,7 @@ class DocumentItem {
     DateTime? updatedAt,
     DateTime? lastOpenedAt,
     String? annotationsJson,
+    String? formSessionJson,
   }) {
     return DocumentItem(
       id: id ?? this.id,
@@ -80,6 +85,7 @@ class DocumentItem {
       updatedAt: updatedAt ?? this.updatedAt,
       lastOpenedAt: lastOpenedAt ?? this.lastOpenedAt,
       annotationsJson: annotationsJson ?? this.annotationsJson,
+      formSessionJson: formSessionJson ?? this.formSessionJson,
     );
   }
 }

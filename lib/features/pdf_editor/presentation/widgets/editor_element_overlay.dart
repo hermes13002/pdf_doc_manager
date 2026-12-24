@@ -338,6 +338,11 @@ class _ElementVisualContent extends StatelessWidget {
           painter: _CheckmarkPainter(color: color),
           size: Size.infinite,
         );
+      case EditorElementType.radioMark:
+        return CustomPaint(
+          painter: _RadioMarkPainter(color: color),
+          size: Size.infinite,
+        );
       case EditorElementType.drawnSignature:
       case EditorElementType.importedSignature:
         final path = element.imagePath;
@@ -382,5 +387,24 @@ class _CheckmarkPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _CheckmarkPainter oldDelegate) =>
+      oldDelegate.color != color;
+}
+
+class _RadioMarkPainter extends CustomPainter {
+  const _RadioMarkPainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final radius = (size.width < size.height ? size.width : size.height) * 0.30;
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+    canvas.drawCircle(Offset(size.width / 2, size.height / 2), radius, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _RadioMarkPainter oldDelegate) =>
       oldDelegate.color != color;
 }

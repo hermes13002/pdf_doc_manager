@@ -49,7 +49,7 @@ class HomeScreen extends ConsumerWidget {
               const SizedBox(height: AppSpacing.sm),
               GroupedListContainer(
                 dividerIndent: 72,
-                itemCount: 4,
+                itemCount: 5,
                 itemBuilder: (context, index) => switch (index) {
                   0 => QuickActionTile(
                       icon: Icons.folder_copy_outlined,
@@ -58,12 +58,18 @@ class HomeScreen extends ConsumerWidget {
                       onTap: () => context.go(AppRoutes.documents),
                     ),
                   1 => QuickActionTile(
+                      icon: Icons.badge_outlined,
+                      title: 'My Info',
+                      subtitle: 'Save details for filling forms faster',
+                      onTap: () => context.push(AppRoutes.myInfo),
+                    ),
+                  2 => QuickActionTile(
                       icon: Icons.people_outline_rounded,
                       title: 'Saved Contacts',
                       subtitle: 'Send quickly via WhatsApp or email',
                       onTap: () => context.go(AppRoutes.contacts),
                     ),
-                  2 => QuickActionTile(
+                  3 => QuickActionTile(
                       icon: Icons.draw_outlined,
                       title: 'My Signatures',
                       subtitle: 'Manage your saved signatures',

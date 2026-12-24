@@ -7,6 +7,7 @@ abstract final class AppRoutes {
 
   // Secondary feature routes wired for upcoming milestones
   static const String signatures = '/signatures';
+  static const String myInfo = '/my-info';
   static const String pdfViewer = '/pdf-viewer';
   static const String pdfEditor = '/pdf-editor';
   static const String sharing = '/sharing';

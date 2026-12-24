@@ -34,6 +34,9 @@ class DocumentsTable extends Table {
   /// Serialized JSON list of editable [EditorElement] overlays for re-editing.
   TextColumn get annotationsJson => text().nullable()();
 
+  /// Serialized JSON snapshot of detected smart-form fields and skip states.
+  TextColumn get formSessionJson => text().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }

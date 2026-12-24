@@ -61,6 +61,7 @@ class DriftDocumentRepository implements DocumentRepository {
             updatedAt: Value(document.updatedAt),
             lastOpenedAt: Value(document.lastOpenedAt),
             annotationsJson: Value(document.annotationsJson),
+            formSessionJson: Value(document.formSessionJson),
           ),
         );
   }
@@ -89,6 +90,15 @@ class DriftDocumentRepository implements DocumentRepository {
   }
 
   @override
+  Future<void> saveFormSession(String id, String formSessionJson) async {
+    await (_db.update(_db.documentsTable)..where((t) => t.id.equals(id))).write(
+      DocumentsTableCompanion(
+        formSessionJson: Value(formSessionJson),
+      ),
+    );
+  }
+
+  @override
   Future<void> deleteById(String id) async {
     await (_db.delete(_db.documentsTable)..where((t) => t.id.equals(id))).go();
   }
@@ -108,6 +118,7 @@ class DriftDocumentRepository implements DocumentRepository {
       updatedAt: row.updatedAt,
       lastOpenedAt: row.lastOpenedAt,
       annotationsJson: row.annotationsJson,
+      formSessionJson: row.formSessionJson,
     );
   }
 }

@@ -153,6 +153,17 @@ class $DocumentsTableTable extends DocumentsTable
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _formSessionJsonMeta = const VerificationMeta(
+    'formSessionJson',
+  );
+  @override
+  late final GeneratedColumn<String> formSessionJson = GeneratedColumn<String>(
+    'form_session_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -168,6 +179,7 @@ class $DocumentsTableTable extends DocumentsTable
     updatedAt,
     lastOpenedAt,
     annotationsJson,
+    formSessionJson,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -287,6 +299,15 @@ class $DocumentsTableTable extends DocumentsTable
         ),
       );
     }
+    if (data.containsKey('form_session_json')) {
+      context.handle(
+        _formSessionJsonMeta,
+        formSessionJson.isAcceptableOrUnknown(
+          data['form_session_json']!,
+          _formSessionJsonMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -348,6 +369,10 @@ class $DocumentsTableTable extends DocumentsTable
         DriftSqlType.string,
         data['${effectivePrefix}annotations_json'],
       ),
+      formSessionJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}form_session_json'],
+      ),
     );
   }
 
@@ -375,6 +400,9 @@ class DocumentRow extends DataClass implements Insertable<DocumentRow> {
 
   /// Serialized JSON list of editable [EditorElement] overlays for re-editing.
   final String? annotationsJson;
+
+  /// Serialized JSON snapshot of detected smart-form fields and skip states.
+  final String? formSessionJson;
   const DocumentRow({
     required this.id,
     required this.title,
@@ -389,6 +417,7 @@ class DocumentRow extends DataClass implements Insertable<DocumentRow> {
     required this.updatedAt,
     this.lastOpenedAt,
     this.annotationsJson,
+    this.formSessionJson,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -415,6 +444,9 @@ class DocumentRow extends DataClass implements Insertable<DocumentRow> {
     }
     if (!nullToAbsent || annotationsJson != null) {
       map['annotations_json'] = Variable<String>(annotationsJson);
+    }
+    if (!nullToAbsent || formSessionJson != null) {
+      map['form_session_json'] = Variable<String>(formSessionJson);
     }
     return map;
   }
@@ -444,6 +476,9 @@ class DocumentRow extends DataClass implements Insertable<DocumentRow> {
       annotationsJson: annotationsJson == null && nullToAbsent
           ? const Value.absent()
           : Value(annotationsJson),
+      formSessionJson: formSessionJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(formSessionJson),
     );
   }
 
@@ -466,6 +501,7 @@ class DocumentRow extends DataClass implements Insertable<DocumentRow> {
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       lastOpenedAt: serializer.fromJson<DateTime?>(json['lastOpenedAt']),
       annotationsJson: serializer.fromJson<String?>(json['annotationsJson']),
+      formSessionJson: serializer.fromJson<String?>(json['formSessionJson']),
     );
   }
   @override
@@ -485,6 +521,7 @@ class DocumentRow extends DataClass implements Insertable<DocumentRow> {
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'lastOpenedAt': serializer.toJson<DateTime?>(lastOpenedAt),
       'annotationsJson': serializer.toJson<String?>(annotationsJson),
+      'formSessionJson': serializer.toJson<String?>(formSessionJson),
     };
   }
 
@@ -502,6 +539,7 @@ class DocumentRow extends DataClass implements Insertable<DocumentRow> {
     DateTime? updatedAt,
     Value<DateTime?> lastOpenedAt = const Value.absent(),
     Value<String?> annotationsJson = const Value.absent(),
+    Value<String?> formSessionJson = const Value.absent(),
   }) => DocumentRow(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -524,6 +562,9 @@ class DocumentRow extends DataClass implements Insertable<DocumentRow> {
     annotationsJson: annotationsJson.present
         ? annotationsJson.value
         : this.annotationsJson,
+    formSessionJson: formSessionJson.present
+        ? formSessionJson.value
+        : this.formSessionJson,
   );
   DocumentRow copyWithCompanion(DocumentsTableCompanion data) {
     return DocumentRow(
@@ -554,6 +595,9 @@ class DocumentRow extends DataClass implements Insertable<DocumentRow> {
       annotationsJson: data.annotationsJson.present
           ? data.annotationsJson.value
           : this.annotationsJson,
+      formSessionJson: data.formSessionJson.present
+          ? data.formSessionJson.value
+          : this.formSessionJson,
     );
   }
 
@@ -572,7 +616,8 @@ class DocumentRow extends DataClass implements Insertable<DocumentRow> {
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('lastOpenedAt: $lastOpenedAt, ')
-          ..write('annotationsJson: $annotationsJson')
+          ..write('annotationsJson: $annotationsJson, ')
+          ..write('formSessionJson: $formSessionJson')
           ..write(')'))
         .toString();
   }
@@ -592,6 +637,7 @@ class DocumentRow extends DataClass implements Insertable<DocumentRow> {
     updatedAt,
     lastOpenedAt,
     annotationsJson,
+    formSessionJson,
   );
   @override
   bool operator ==(Object other) =>
@@ -609,7 +655,8 @@ class DocumentRow extends DataClass implements Insertable<DocumentRow> {
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.lastOpenedAt == this.lastOpenedAt &&
-          other.annotationsJson == this.annotationsJson);
+          other.annotationsJson == this.annotationsJson &&
+          other.formSessionJson == this.formSessionJson);
 }
 
 class DocumentsTableCompanion extends UpdateCompanion<DocumentRow> {
@@ -626,6 +673,7 @@ class DocumentsTableCompanion extends UpdateCompanion<DocumentRow> {
   final Value<DateTime> updatedAt;
   final Value<DateTime?> lastOpenedAt;
   final Value<String?> annotationsJson;
+  final Value<String?> formSessionJson;
   final Value<int> rowid;
   const DocumentsTableCompanion({
     this.id = const Value.absent(),
@@ -641,6 +689,7 @@ class DocumentsTableCompanion extends UpdateCompanion<DocumentRow> {
     this.updatedAt = const Value.absent(),
     this.lastOpenedAt = const Value.absent(),
     this.annotationsJson = const Value.absent(),
+    this.formSessionJson = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   DocumentsTableCompanion.insert({
@@ -657,6 +706,7 @@ class DocumentsTableCompanion extends UpdateCompanion<DocumentRow> {
     required DateTime updatedAt,
     this.lastOpenedAt = const Value.absent(),
     this.annotationsJson = const Value.absent(),
+    this.formSessionJson = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        title = Value(title),
@@ -677,6 +727,7 @@ class DocumentsTableCompanion extends UpdateCompanion<DocumentRow> {
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? lastOpenedAt,
     Expression<String>? annotationsJson,
+    Expression<String>? formSessionJson,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -693,6 +744,7 @@ class DocumentsTableCompanion extends UpdateCompanion<DocumentRow> {
       if (updatedAt != null) 'updated_at': updatedAt,
       if (lastOpenedAt != null) 'last_opened_at': lastOpenedAt,
       if (annotationsJson != null) 'annotations_json': annotationsJson,
+      if (formSessionJson != null) 'form_session_json': formSessionJson,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -711,6 +763,7 @@ class DocumentsTableCompanion extends UpdateCompanion<DocumentRow> {
     Value<DateTime>? updatedAt,
     Value<DateTime?>? lastOpenedAt,
     Value<String?>? annotationsJson,
+    Value<String?>? formSessionJson,
     Value<int>? rowid,
   }) {
     return DocumentsTableCompanion(
@@ -727,6 +780,7 @@ class DocumentsTableCompanion extends UpdateCompanion<DocumentRow> {
       updatedAt: updatedAt ?? this.updatedAt,
       lastOpenedAt: lastOpenedAt ?? this.lastOpenedAt,
       annotationsJson: annotationsJson ?? this.annotationsJson,
+      formSessionJson: formSessionJson ?? this.formSessionJson,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -773,6 +827,9 @@ class DocumentsTableCompanion extends UpdateCompanion<DocumentRow> {
     if (annotationsJson.present) {
       map['annotations_json'] = Variable<String>(annotationsJson.value);
     }
+    if (formSessionJson.present) {
+      map['form_session_json'] = Variable<String>(formSessionJson.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -795,6 +852,7 @@ class DocumentsTableCompanion extends UpdateCompanion<DocumentRow> {
           ..write('updatedAt: $updatedAt, ')
           ..write('lastOpenedAt: $lastOpenedAt, ')
           ..write('annotationsJson: $annotationsJson, ')
+          ..write('formSessionJson: $formSessionJson, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2719,6 +2777,944 @@ class SavedSignaturesTableCompanion extends UpdateCompanion<SavedSignatureRow> {
   }
 }
 
+class $UserProfileTableTable extends UserProfileTable
+    with TableInfo<$UserProfileTableTable, UserProfileRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $UserProfileTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _firstNameMeta = const VerificationMeta(
+    'firstName',
+  );
+  @override
+  late final GeneratedColumn<String> firstName = GeneratedColumn<String>(
+    'first_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _middleNameMeta = const VerificationMeta(
+    'middleName',
+  );
+  @override
+  late final GeneratedColumn<String> middleName = GeneratedColumn<String>(
+    'middle_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastNameMeta = const VerificationMeta(
+    'lastName',
+  );
+  @override
+  late final GeneratedColumn<String> lastName = GeneratedColumn<String>(
+    'last_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fullNameMeta = const VerificationMeta(
+    'fullName',
+  );
+  @override
+  late final GeneratedColumn<String> fullName = GeneratedColumn<String>(
+    'full_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _emailMeta = const VerificationMeta('email');
+  @override
+  late final GeneratedColumn<String> email = GeneratedColumn<String>(
+    'email',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _phoneMeta = const VerificationMeta('phone');
+  @override
+  late final GeneratedColumn<String> phone = GeneratedColumn<String>(
+    'phone',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _streetAddressMeta = const VerificationMeta(
+    'streetAddress',
+  );
+  @override
+  late final GeneratedColumn<String> streetAddress = GeneratedColumn<String>(
+    'street_address',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _cityMeta = const VerificationMeta('city');
+  @override
+  late final GeneratedColumn<String> city = GeneratedColumn<String>(
+    'city',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _stateRegionMeta = const VerificationMeta(
+    'stateRegion',
+  );
+  @override
+  late final GeneratedColumn<String> stateRegion = GeneratedColumn<String>(
+    'state_region',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _postalCodeMeta = const VerificationMeta(
+    'postalCode',
+  );
+  @override
+  late final GeneratedColumn<String> postalCode = GeneratedColumn<String>(
+    'postal_code',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _countryMeta = const VerificationMeta(
+    'country',
+  );
+  @override
+  late final GeneratedColumn<String> country = GeneratedColumn<String>(
+    'country',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dateOfBirthMeta = const VerificationMeta(
+    'dateOfBirth',
+  );
+  @override
+  late final GeneratedColumn<String> dateOfBirth = GeneratedColumn<String>(
+    'date_of_birth',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _customFieldsJsonMeta = const VerificationMeta(
+    'customFieldsJson',
+  );
+  @override
+  late final GeneratedColumn<String> customFieldsJson = GeneratedColumn<String>(
+    'custom_fields_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _autofillEnabledMeta = const VerificationMeta(
+    'autofillEnabled',
+  );
+  @override
+  late final GeneratedColumn<bool> autofillEnabled = GeneratedColumn<bool>(
+    'autofill_enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("autofill_enabled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    firstName,
+    middleName,
+    lastName,
+    fullName,
+    email,
+    phone,
+    streetAddress,
+    city,
+    stateRegion,
+    postalCode,
+    country,
+    dateOfBirth,
+    customFieldsJson,
+    autofillEnabled,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'user_profile';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<UserProfileRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('first_name')) {
+      context.handle(
+        _firstNameMeta,
+        firstName.isAcceptableOrUnknown(data['first_name']!, _firstNameMeta),
+      );
+    }
+    if (data.containsKey('middle_name')) {
+      context.handle(
+        _middleNameMeta,
+        middleName.isAcceptableOrUnknown(data['middle_name']!, _middleNameMeta),
+      );
+    }
+    if (data.containsKey('last_name')) {
+      context.handle(
+        _lastNameMeta,
+        lastName.isAcceptableOrUnknown(data['last_name']!, _lastNameMeta),
+      );
+    }
+    if (data.containsKey('full_name')) {
+      context.handle(
+        _fullNameMeta,
+        fullName.isAcceptableOrUnknown(data['full_name']!, _fullNameMeta),
+      );
+    }
+    if (data.containsKey('email')) {
+      context.handle(
+        _emailMeta,
+        email.isAcceptableOrUnknown(data['email']!, _emailMeta),
+      );
+    }
+    if (data.containsKey('phone')) {
+      context.handle(
+        _phoneMeta,
+        phone.isAcceptableOrUnknown(data['phone']!, _phoneMeta),
+      );
+    }
+    if (data.containsKey('street_address')) {
+      context.handle(
+        _streetAddressMeta,
+        streetAddress.isAcceptableOrUnknown(
+          data['street_address']!,
+          _streetAddressMeta,
+        ),
+      );
+    }
+    if (data.containsKey('city')) {
+      context.handle(
+        _cityMeta,
+        city.isAcceptableOrUnknown(data['city']!, _cityMeta),
+      );
+    }
+    if (data.containsKey('state_region')) {
+      context.handle(
+        _stateRegionMeta,
+        stateRegion.isAcceptableOrUnknown(
+          data['state_region']!,
+          _stateRegionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('postal_code')) {
+      context.handle(
+        _postalCodeMeta,
+        postalCode.isAcceptableOrUnknown(data['postal_code']!, _postalCodeMeta),
+      );
+    }
+    if (data.containsKey('country')) {
+      context.handle(
+        _countryMeta,
+        country.isAcceptableOrUnknown(data['country']!, _countryMeta),
+      );
+    }
+    if (data.containsKey('date_of_birth')) {
+      context.handle(
+        _dateOfBirthMeta,
+        dateOfBirth.isAcceptableOrUnknown(
+          data['date_of_birth']!,
+          _dateOfBirthMeta,
+        ),
+      );
+    }
+    if (data.containsKey('custom_fields_json')) {
+      context.handle(
+        _customFieldsJsonMeta,
+        customFieldsJson.isAcceptableOrUnknown(
+          data['custom_fields_json']!,
+          _customFieldsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('autofill_enabled')) {
+      context.handle(
+        _autofillEnabledMeta,
+        autofillEnabled.isAcceptableOrUnknown(
+          data['autofill_enabled']!,
+          _autofillEnabledMeta,
+        ),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  UserProfileRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return UserProfileRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      firstName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}first_name'],
+      ),
+      middleName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}middle_name'],
+      ),
+      lastName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_name'],
+      ),
+      fullName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}full_name'],
+      ),
+      email: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}email'],
+      ),
+      phone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}phone'],
+      ),
+      streetAddress: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}street_address'],
+      ),
+      city: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}city'],
+      ),
+      stateRegion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}state_region'],
+      ),
+      postalCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}postal_code'],
+      ),
+      country: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}country'],
+      ),
+      dateOfBirth: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date_of_birth'],
+      ),
+      customFieldsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}custom_fields_json'],
+      ),
+      autofillEnabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}autofill_enabled'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $UserProfileTableTable createAlias(String alias) {
+    return $UserProfileTableTable(attachedDatabase, alias);
+  }
+}
+
+class UserProfileRow extends DataClass implements Insertable<UserProfileRow> {
+  /// Singleton row key (always `'default'`).
+  final String id;
+  final String? firstName;
+  final String? middleName;
+  final String? lastName;
+  final String? fullName;
+  final String? email;
+  final String? phone;
+  final String? streetAddress;
+  final String? city;
+  final String? stateRegion;
+  final String? postalCode;
+  final String? country;
+  final String? dateOfBirth;
+
+  /// JSON array of user-defined custom fields: `[{"id","label","value"}, ...]`.
+  final String? customFieldsJson;
+  final bool autofillEnabled;
+  final DateTime updatedAt;
+  const UserProfileRow({
+    required this.id,
+    this.firstName,
+    this.middleName,
+    this.lastName,
+    this.fullName,
+    this.email,
+    this.phone,
+    this.streetAddress,
+    this.city,
+    this.stateRegion,
+    this.postalCode,
+    this.country,
+    this.dateOfBirth,
+    this.customFieldsJson,
+    required this.autofillEnabled,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || firstName != null) {
+      map['first_name'] = Variable<String>(firstName);
+    }
+    if (!nullToAbsent || middleName != null) {
+      map['middle_name'] = Variable<String>(middleName);
+    }
+    if (!nullToAbsent || lastName != null) {
+      map['last_name'] = Variable<String>(lastName);
+    }
+    if (!nullToAbsent || fullName != null) {
+      map['full_name'] = Variable<String>(fullName);
+    }
+    if (!nullToAbsent || email != null) {
+      map['email'] = Variable<String>(email);
+    }
+    if (!nullToAbsent || phone != null) {
+      map['phone'] = Variable<String>(phone);
+    }
+    if (!nullToAbsent || streetAddress != null) {
+      map['street_address'] = Variable<String>(streetAddress);
+    }
+    if (!nullToAbsent || city != null) {
+      map['city'] = Variable<String>(city);
+    }
+    if (!nullToAbsent || stateRegion != null) {
+      map['state_region'] = Variable<String>(stateRegion);
+    }
+    if (!nullToAbsent || postalCode != null) {
+      map['postal_code'] = Variable<String>(postalCode);
+    }
+    if (!nullToAbsent || country != null) {
+      map['country'] = Variable<String>(country);
+    }
+    if (!nullToAbsent || dateOfBirth != null) {
+      map['date_of_birth'] = Variable<String>(dateOfBirth);
+    }
+    if (!nullToAbsent || customFieldsJson != null) {
+      map['custom_fields_json'] = Variable<String>(customFieldsJson);
+    }
+    map['autofill_enabled'] = Variable<bool>(autofillEnabled);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  UserProfileTableCompanion toCompanion(bool nullToAbsent) {
+    return UserProfileTableCompanion(
+      id: Value(id),
+      firstName: firstName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(firstName),
+      middleName: middleName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(middleName),
+      lastName: lastName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastName),
+      fullName: fullName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fullName),
+      email: email == null && nullToAbsent
+          ? const Value.absent()
+          : Value(email),
+      phone: phone == null && nullToAbsent
+          ? const Value.absent()
+          : Value(phone),
+      streetAddress: streetAddress == null && nullToAbsent
+          ? const Value.absent()
+          : Value(streetAddress),
+      city: city == null && nullToAbsent ? const Value.absent() : Value(city),
+      stateRegion: stateRegion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(stateRegion),
+      postalCode: postalCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(postalCode),
+      country: country == null && nullToAbsent
+          ? const Value.absent()
+          : Value(country),
+      dateOfBirth: dateOfBirth == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dateOfBirth),
+      customFieldsJson: customFieldsJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(customFieldsJson),
+      autofillEnabled: Value(autofillEnabled),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory UserProfileRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return UserProfileRow(
+      id: serializer.fromJson<String>(json['id']),
+      firstName: serializer.fromJson<String?>(json['firstName']),
+      middleName: serializer.fromJson<String?>(json['middleName']),
+      lastName: serializer.fromJson<String?>(json['lastName']),
+      fullName: serializer.fromJson<String?>(json['fullName']),
+      email: serializer.fromJson<String?>(json['email']),
+      phone: serializer.fromJson<String?>(json['phone']),
+      streetAddress: serializer.fromJson<String?>(json['streetAddress']),
+      city: serializer.fromJson<String?>(json['city']),
+      stateRegion: serializer.fromJson<String?>(json['stateRegion']),
+      postalCode: serializer.fromJson<String?>(json['postalCode']),
+      country: serializer.fromJson<String?>(json['country']),
+      dateOfBirth: serializer.fromJson<String?>(json['dateOfBirth']),
+      customFieldsJson: serializer.fromJson<String?>(json['customFieldsJson']),
+      autofillEnabled: serializer.fromJson<bool>(json['autofillEnabled']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'firstName': serializer.toJson<String?>(firstName),
+      'middleName': serializer.toJson<String?>(middleName),
+      'lastName': serializer.toJson<String?>(lastName),
+      'fullName': serializer.toJson<String?>(fullName),
+      'email': serializer.toJson<String?>(email),
+      'phone': serializer.toJson<String?>(phone),
+      'streetAddress': serializer.toJson<String?>(streetAddress),
+      'city': serializer.toJson<String?>(city),
+      'stateRegion': serializer.toJson<String?>(stateRegion),
+      'postalCode': serializer.toJson<String?>(postalCode),
+      'country': serializer.toJson<String?>(country),
+      'dateOfBirth': serializer.toJson<String?>(dateOfBirth),
+      'customFieldsJson': serializer.toJson<String?>(customFieldsJson),
+      'autofillEnabled': serializer.toJson<bool>(autofillEnabled),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  UserProfileRow copyWith({
+    String? id,
+    Value<String?> firstName = const Value.absent(),
+    Value<String?> middleName = const Value.absent(),
+    Value<String?> lastName = const Value.absent(),
+    Value<String?> fullName = const Value.absent(),
+    Value<String?> email = const Value.absent(),
+    Value<String?> phone = const Value.absent(),
+    Value<String?> streetAddress = const Value.absent(),
+    Value<String?> city = const Value.absent(),
+    Value<String?> stateRegion = const Value.absent(),
+    Value<String?> postalCode = const Value.absent(),
+    Value<String?> country = const Value.absent(),
+    Value<String?> dateOfBirth = const Value.absent(),
+    Value<String?> customFieldsJson = const Value.absent(),
+    bool? autofillEnabled,
+    DateTime? updatedAt,
+  }) => UserProfileRow(
+    id: id ?? this.id,
+    firstName: firstName.present ? firstName.value : this.firstName,
+    middleName: middleName.present ? middleName.value : this.middleName,
+    lastName: lastName.present ? lastName.value : this.lastName,
+    fullName: fullName.present ? fullName.value : this.fullName,
+    email: email.present ? email.value : this.email,
+    phone: phone.present ? phone.value : this.phone,
+    streetAddress: streetAddress.present
+        ? streetAddress.value
+        : this.streetAddress,
+    city: city.present ? city.value : this.city,
+    stateRegion: stateRegion.present ? stateRegion.value : this.stateRegion,
+    postalCode: postalCode.present ? postalCode.value : this.postalCode,
+    country: country.present ? country.value : this.country,
+    dateOfBirth: dateOfBirth.present ? dateOfBirth.value : this.dateOfBirth,
+    customFieldsJson: customFieldsJson.present
+        ? customFieldsJson.value
+        : this.customFieldsJson,
+    autofillEnabled: autofillEnabled ?? this.autofillEnabled,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  UserProfileRow copyWithCompanion(UserProfileTableCompanion data) {
+    return UserProfileRow(
+      id: data.id.present ? data.id.value : this.id,
+      firstName: data.firstName.present ? data.firstName.value : this.firstName,
+      middleName: data.middleName.present
+          ? data.middleName.value
+          : this.middleName,
+      lastName: data.lastName.present ? data.lastName.value : this.lastName,
+      fullName: data.fullName.present ? data.fullName.value : this.fullName,
+      email: data.email.present ? data.email.value : this.email,
+      phone: data.phone.present ? data.phone.value : this.phone,
+      streetAddress: data.streetAddress.present
+          ? data.streetAddress.value
+          : this.streetAddress,
+      city: data.city.present ? data.city.value : this.city,
+      stateRegion: data.stateRegion.present
+          ? data.stateRegion.value
+          : this.stateRegion,
+      postalCode: data.postalCode.present
+          ? data.postalCode.value
+          : this.postalCode,
+      country: data.country.present ? data.country.value : this.country,
+      dateOfBirth: data.dateOfBirth.present
+          ? data.dateOfBirth.value
+          : this.dateOfBirth,
+      customFieldsJson: data.customFieldsJson.present
+          ? data.customFieldsJson.value
+          : this.customFieldsJson,
+      autofillEnabled: data.autofillEnabled.present
+          ? data.autofillEnabled.value
+          : this.autofillEnabled,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserProfileRow(')
+          ..write('id: $id, ')
+          ..write('firstName: $firstName, ')
+          ..write('middleName: $middleName, ')
+          ..write('lastName: $lastName, ')
+          ..write('fullName: $fullName, ')
+          ..write('email: $email, ')
+          ..write('phone: $phone, ')
+          ..write('streetAddress: $streetAddress, ')
+          ..write('city: $city, ')
+          ..write('stateRegion: $stateRegion, ')
+          ..write('postalCode: $postalCode, ')
+          ..write('country: $country, ')
+          ..write('dateOfBirth: $dateOfBirth, ')
+          ..write('customFieldsJson: $customFieldsJson, ')
+          ..write('autofillEnabled: $autofillEnabled, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    firstName,
+    middleName,
+    lastName,
+    fullName,
+    email,
+    phone,
+    streetAddress,
+    city,
+    stateRegion,
+    postalCode,
+    country,
+    dateOfBirth,
+    customFieldsJson,
+    autofillEnabled,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is UserProfileRow &&
+          other.id == this.id &&
+          other.firstName == this.firstName &&
+          other.middleName == this.middleName &&
+          other.lastName == this.lastName &&
+          other.fullName == this.fullName &&
+          other.email == this.email &&
+          other.phone == this.phone &&
+          other.streetAddress == this.streetAddress &&
+          other.city == this.city &&
+          other.stateRegion == this.stateRegion &&
+          other.postalCode == this.postalCode &&
+          other.country == this.country &&
+          other.dateOfBirth == this.dateOfBirth &&
+          other.customFieldsJson == this.customFieldsJson &&
+          other.autofillEnabled == this.autofillEnabled &&
+          other.updatedAt == this.updatedAt);
+}
+
+class UserProfileTableCompanion extends UpdateCompanion<UserProfileRow> {
+  final Value<String> id;
+  final Value<String?> firstName;
+  final Value<String?> middleName;
+  final Value<String?> lastName;
+  final Value<String?> fullName;
+  final Value<String?> email;
+  final Value<String?> phone;
+  final Value<String?> streetAddress;
+  final Value<String?> city;
+  final Value<String?> stateRegion;
+  final Value<String?> postalCode;
+  final Value<String?> country;
+  final Value<String?> dateOfBirth;
+  final Value<String?> customFieldsJson;
+  final Value<bool> autofillEnabled;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const UserProfileTableCompanion({
+    this.id = const Value.absent(),
+    this.firstName = const Value.absent(),
+    this.middleName = const Value.absent(),
+    this.lastName = const Value.absent(),
+    this.fullName = const Value.absent(),
+    this.email = const Value.absent(),
+    this.phone = const Value.absent(),
+    this.streetAddress = const Value.absent(),
+    this.city = const Value.absent(),
+    this.stateRegion = const Value.absent(),
+    this.postalCode = const Value.absent(),
+    this.country = const Value.absent(),
+    this.dateOfBirth = const Value.absent(),
+    this.customFieldsJson = const Value.absent(),
+    this.autofillEnabled = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  UserProfileTableCompanion.insert({
+    required String id,
+    this.firstName = const Value.absent(),
+    this.middleName = const Value.absent(),
+    this.lastName = const Value.absent(),
+    this.fullName = const Value.absent(),
+    this.email = const Value.absent(),
+    this.phone = const Value.absent(),
+    this.streetAddress = const Value.absent(),
+    this.city = const Value.absent(),
+    this.stateRegion = const Value.absent(),
+    this.postalCode = const Value.absent(),
+    this.country = const Value.absent(),
+    this.dateOfBirth = const Value.absent(),
+    this.customFieldsJson = const Value.absent(),
+    this.autofillEnabled = const Value.absent(),
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       updatedAt = Value(updatedAt);
+  static Insertable<UserProfileRow> custom({
+    Expression<String>? id,
+    Expression<String>? firstName,
+    Expression<String>? middleName,
+    Expression<String>? lastName,
+    Expression<String>? fullName,
+    Expression<String>? email,
+    Expression<String>? phone,
+    Expression<String>? streetAddress,
+    Expression<String>? city,
+    Expression<String>? stateRegion,
+    Expression<String>? postalCode,
+    Expression<String>? country,
+    Expression<String>? dateOfBirth,
+    Expression<String>? customFieldsJson,
+    Expression<bool>? autofillEnabled,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (firstName != null) 'first_name': firstName,
+      if (middleName != null) 'middle_name': middleName,
+      if (lastName != null) 'last_name': lastName,
+      if (fullName != null) 'full_name': fullName,
+      if (email != null) 'email': email,
+      if (phone != null) 'phone': phone,
+      if (streetAddress != null) 'street_address': streetAddress,
+      if (city != null) 'city': city,
+      if (stateRegion != null) 'state_region': stateRegion,
+      if (postalCode != null) 'postal_code': postalCode,
+      if (country != null) 'country': country,
+      if (dateOfBirth != null) 'date_of_birth': dateOfBirth,
+      if (customFieldsJson != null) 'custom_fields_json': customFieldsJson,
+      if (autofillEnabled != null) 'autofill_enabled': autofillEnabled,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  UserProfileTableCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? firstName,
+    Value<String?>? middleName,
+    Value<String?>? lastName,
+    Value<String?>? fullName,
+    Value<String?>? email,
+    Value<String?>? phone,
+    Value<String?>? streetAddress,
+    Value<String?>? city,
+    Value<String?>? stateRegion,
+    Value<String?>? postalCode,
+    Value<String?>? country,
+    Value<String?>? dateOfBirth,
+    Value<String?>? customFieldsJson,
+    Value<bool>? autofillEnabled,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return UserProfileTableCompanion(
+      id: id ?? this.id,
+      firstName: firstName ?? this.firstName,
+      middleName: middleName ?? this.middleName,
+      lastName: lastName ?? this.lastName,
+      fullName: fullName ?? this.fullName,
+      email: email ?? this.email,
+      phone: phone ?? this.phone,
+      streetAddress: streetAddress ?? this.streetAddress,
+      city: city ?? this.city,
+      stateRegion: stateRegion ?? this.stateRegion,
+      postalCode: postalCode ?? this.postalCode,
+      country: country ?? this.country,
+      dateOfBirth: dateOfBirth ?? this.dateOfBirth,
+      customFieldsJson: customFieldsJson ?? this.customFieldsJson,
+      autofillEnabled: autofillEnabled ?? this.autofillEnabled,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (firstName.present) {
+      map['first_name'] = Variable<String>(firstName.value);
+    }
+    if (middleName.present) {
+      map['middle_name'] = Variable<String>(middleName.value);
+    }
+    if (lastName.present) {
+      map['last_name'] = Variable<String>(lastName.value);
+    }
+    if (fullName.present) {
+      map['full_name'] = Variable<String>(fullName.value);
+    }
+    if (email.present) {
+      map['email'] = Variable<String>(email.value);
+    }
+    if (phone.present) {
+      map['phone'] = Variable<String>(phone.value);
+    }
+    if (streetAddress.present) {
+      map['street_address'] = Variable<String>(streetAddress.value);
+    }
+    if (city.present) {
+      map['city'] = Variable<String>(city.value);
+    }
+    if (stateRegion.present) {
+      map['state_region'] = Variable<String>(stateRegion.value);
+    }
+    if (postalCode.present) {
+      map['postal_code'] = Variable<String>(postalCode.value);
+    }
+    if (country.present) {
+      map['country'] = Variable<String>(country.value);
+    }
+    if (dateOfBirth.present) {
+      map['date_of_birth'] = Variable<String>(dateOfBirth.value);
+    }
+    if (customFieldsJson.present) {
+      map['custom_fields_json'] = Variable<String>(customFieldsJson.value);
+    }
+    if (autofillEnabled.present) {
+      map['autofill_enabled'] = Variable<bool>(autofillEnabled.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserProfileTableCompanion(')
+          ..write('id: $id, ')
+          ..write('firstName: $firstName, ')
+          ..write('middleName: $middleName, ')
+          ..write('lastName: $lastName, ')
+          ..write('fullName: $fullName, ')
+          ..write('email: $email, ')
+          ..write('phone: $phone, ')
+          ..write('streetAddress: $streetAddress, ')
+          ..write('city: $city, ')
+          ..write('stateRegion: $stateRegion, ')
+          ..write('postalCode: $postalCode, ')
+          ..write('country: $country, ')
+          ..write('dateOfBirth: $dateOfBirth, ')
+          ..write('customFieldsJson: $customFieldsJson, ')
+          ..write('autofillEnabled: $autofillEnabled, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2730,6 +3726,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $ShareHistoryTableTable(this);
   late final $SavedSignaturesTableTable savedSignaturesTable =
       $SavedSignaturesTableTable(this);
+  late final $UserProfileTableTable userProfileTable = $UserProfileTableTable(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2739,6 +3738,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     recipientsTable,
     shareHistoryTable,
     savedSignaturesTable,
+    userProfileTable,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -2774,6 +3774,7 @@ typedef $$DocumentsTableTableCreateCompanionBuilder =
       required DateTime updatedAt,
       Value<DateTime?> lastOpenedAt,
       Value<String?> annotationsJson,
+      Value<String?> formSessionJson,
       Value<int> rowid,
     });
 typedef $$DocumentsTableTableUpdateCompanionBuilder =
@@ -2791,6 +3792,7 @@ typedef $$DocumentsTableTableUpdateCompanionBuilder =
       Value<DateTime> updatedAt,
       Value<DateTime?> lastOpenedAt,
       Value<String?> annotationsJson,
+      Value<String?> formSessionJson,
       Value<int> rowid,
     });
 
@@ -2898,6 +3900,11 @@ class $$DocumentsTableTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get formSessionJson => $composableBuilder(
+    column: $table.formSessionJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
   Expression<bool> shareHistoryTableRefs(
     Expression<bool> Function($$ShareHistoryTableTableFilterComposer f) f,
   ) {
@@ -2997,6 +4004,11 @@ class $$DocumentsTableTableOrderingComposer
     column: $table.annotationsJson,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get formSessionJson => $composableBuilder(
+    column: $table.formSessionJson,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$DocumentsTableTableAnnotationComposer
@@ -3058,6 +4070,11 @@ class $$DocumentsTableTableAnnotationComposer
 
   GeneratedColumn<String> get annotationsJson => $composableBuilder(
     column: $table.annotationsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get formSessionJson => $composableBuilder(
+    column: $table.formSessionJson,
     builder: (column) => column,
   );
 
@@ -3131,6 +4148,7 @@ class $$DocumentsTableTableTableManager
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> lastOpenedAt = const Value.absent(),
                 Value<String?> annotationsJson = const Value.absent(),
+                Value<String?> formSessionJson = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DocumentsTableCompanion(
                 id: id,
@@ -3146,6 +4164,7 @@ class $$DocumentsTableTableTableManager
                 updatedAt: updatedAt,
                 lastOpenedAt: lastOpenedAt,
                 annotationsJson: annotationsJson,
+                formSessionJson: formSessionJson,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3163,6 +4182,7 @@ class $$DocumentsTableTableTableManager
                 required DateTime updatedAt,
                 Value<DateTime?> lastOpenedAt = const Value.absent(),
                 Value<String?> annotationsJson = const Value.absent(),
+                Value<String?> formSessionJson = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DocumentsTableCompanion.insert(
                 id: id,
@@ -3178,6 +4198,7 @@ class $$DocumentsTableTableTableManager
                 updatedAt: updatedAt,
                 lastOpenedAt: lastOpenedAt,
                 annotationsJson: annotationsJson,
+                formSessionJson: formSessionJson,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -4502,6 +5523,444 @@ typedef $$SavedSignaturesTableTableProcessedTableManager =
       SavedSignatureRow,
       PrefetchHooks Function()
     >;
+typedef $$UserProfileTableTableCreateCompanionBuilder =
+    UserProfileTableCompanion Function({
+      required String id,
+      Value<String?> firstName,
+      Value<String?> middleName,
+      Value<String?> lastName,
+      Value<String?> fullName,
+      Value<String?> email,
+      Value<String?> phone,
+      Value<String?> streetAddress,
+      Value<String?> city,
+      Value<String?> stateRegion,
+      Value<String?> postalCode,
+      Value<String?> country,
+      Value<String?> dateOfBirth,
+      Value<String?> customFieldsJson,
+      Value<bool> autofillEnabled,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$UserProfileTableTableUpdateCompanionBuilder =
+    UserProfileTableCompanion Function({
+      Value<String> id,
+      Value<String?> firstName,
+      Value<String?> middleName,
+      Value<String?> lastName,
+      Value<String?> fullName,
+      Value<String?> email,
+      Value<String?> phone,
+      Value<String?> streetAddress,
+      Value<String?> city,
+      Value<String?> stateRegion,
+      Value<String?> postalCode,
+      Value<String?> country,
+      Value<String?> dateOfBirth,
+      Value<String?> customFieldsJson,
+      Value<bool> autofillEnabled,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$UserProfileTableTableFilterComposer
+    extends Composer<_$AppDatabase, $UserProfileTableTable> {
+  $$UserProfileTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get firstName => $composableBuilder(
+    column: $table.firstName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get middleName => $composableBuilder(
+    column: $table.middleName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastName => $composableBuilder(
+    column: $table.lastName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fullName => $composableBuilder(
+    column: $table.fullName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get email => $composableBuilder(
+    column: $table.email,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get phone => $composableBuilder(
+    column: $table.phone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get streetAddress => $composableBuilder(
+    column: $table.streetAddress,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get city => $composableBuilder(
+    column: $table.city,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get stateRegion => $composableBuilder(
+    column: $table.stateRegion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get postalCode => $composableBuilder(
+    column: $table.postalCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get country => $composableBuilder(
+    column: $table.country,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dateOfBirth => $composableBuilder(
+    column: $table.dateOfBirth,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get customFieldsJson => $composableBuilder(
+    column: $table.customFieldsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get autofillEnabled => $composableBuilder(
+    column: $table.autofillEnabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$UserProfileTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $UserProfileTableTable> {
+  $$UserProfileTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get firstName => $composableBuilder(
+    column: $table.firstName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get middleName => $composableBuilder(
+    column: $table.middleName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastName => $composableBuilder(
+    column: $table.lastName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fullName => $composableBuilder(
+    column: $table.fullName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get email => $composableBuilder(
+    column: $table.email,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get phone => $composableBuilder(
+    column: $table.phone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get streetAddress => $composableBuilder(
+    column: $table.streetAddress,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get city => $composableBuilder(
+    column: $table.city,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get stateRegion => $composableBuilder(
+    column: $table.stateRegion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get postalCode => $composableBuilder(
+    column: $table.postalCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get country => $composableBuilder(
+    column: $table.country,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dateOfBirth => $composableBuilder(
+    column: $table.dateOfBirth,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get customFieldsJson => $composableBuilder(
+    column: $table.customFieldsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get autofillEnabled => $composableBuilder(
+    column: $table.autofillEnabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$UserProfileTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $UserProfileTableTable> {
+  $$UserProfileTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get firstName =>
+      $composableBuilder(column: $table.firstName, builder: (column) => column);
+
+  GeneratedColumn<String> get middleName => $composableBuilder(
+    column: $table.middleName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastName =>
+      $composableBuilder(column: $table.lastName, builder: (column) => column);
+
+  GeneratedColumn<String> get fullName =>
+      $composableBuilder(column: $table.fullName, builder: (column) => column);
+
+  GeneratedColumn<String> get email =>
+      $composableBuilder(column: $table.email, builder: (column) => column);
+
+  GeneratedColumn<String> get phone =>
+      $composableBuilder(column: $table.phone, builder: (column) => column);
+
+  GeneratedColumn<String> get streetAddress => $composableBuilder(
+    column: $table.streetAddress,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get city =>
+      $composableBuilder(column: $table.city, builder: (column) => column);
+
+  GeneratedColumn<String> get stateRegion => $composableBuilder(
+    column: $table.stateRegion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get postalCode => $composableBuilder(
+    column: $table.postalCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get country =>
+      $composableBuilder(column: $table.country, builder: (column) => column);
+
+  GeneratedColumn<String> get dateOfBirth => $composableBuilder(
+    column: $table.dateOfBirth,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get customFieldsJson => $composableBuilder(
+    column: $table.customFieldsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get autofillEnabled => $composableBuilder(
+    column: $table.autofillEnabled,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$UserProfileTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $UserProfileTableTable,
+          UserProfileRow,
+          $$UserProfileTableTableFilterComposer,
+          $$UserProfileTableTableOrderingComposer,
+          $$UserProfileTableTableAnnotationComposer,
+          $$UserProfileTableTableCreateCompanionBuilder,
+          $$UserProfileTableTableUpdateCompanionBuilder,
+          (
+            UserProfileRow,
+            BaseReferences<
+              _$AppDatabase,
+              $UserProfileTableTable,
+              UserProfileRow
+            >,
+          ),
+          UserProfileRow,
+          PrefetchHooks Function()
+        > {
+  $$UserProfileTableTableTableManager(
+    _$AppDatabase db,
+    $UserProfileTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$UserProfileTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$UserProfileTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$UserProfileTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> firstName = const Value.absent(),
+                Value<String?> middleName = const Value.absent(),
+                Value<String?> lastName = const Value.absent(),
+                Value<String?> fullName = const Value.absent(),
+                Value<String?> email = const Value.absent(),
+                Value<String?> phone = const Value.absent(),
+                Value<String?> streetAddress = const Value.absent(),
+                Value<String?> city = const Value.absent(),
+                Value<String?> stateRegion = const Value.absent(),
+                Value<String?> postalCode = const Value.absent(),
+                Value<String?> country = const Value.absent(),
+                Value<String?> dateOfBirth = const Value.absent(),
+                Value<String?> customFieldsJson = const Value.absent(),
+                Value<bool> autofillEnabled = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => UserProfileTableCompanion(
+                id: id,
+                firstName: firstName,
+                middleName: middleName,
+                lastName: lastName,
+                fullName: fullName,
+                email: email,
+                phone: phone,
+                streetAddress: streetAddress,
+                city: city,
+                stateRegion: stateRegion,
+                postalCode: postalCode,
+                country: country,
+                dateOfBirth: dateOfBirth,
+                customFieldsJson: customFieldsJson,
+                autofillEnabled: autofillEnabled,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> firstName = const Value.absent(),
+                Value<String?> middleName = const Value.absent(),
+                Value<String?> lastName = const Value.absent(),
+                Value<String?> fullName = const Value.absent(),
+                Value<String?> email = const Value.absent(),
+                Value<String?> phone = const Value.absent(),
+                Value<String?> streetAddress = const Value.absent(),
+                Value<String?> city = const Value.absent(),
+                Value<String?> stateRegion = const Value.absent(),
+                Value<String?> postalCode = const Value.absent(),
+                Value<String?> country = const Value.absent(),
+                Value<String?> dateOfBirth = const Value.absent(),
+                Value<String?> customFieldsJson = const Value.absent(),
+                Value<bool> autofillEnabled = const Value.absent(),
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => UserProfileTableCompanion.insert(
+                id: id,
+                firstName: firstName,
+                middleName: middleName,
+                lastName: lastName,
+                fullName: fullName,
+                email: email,
+                phone: phone,
+                streetAddress: streetAddress,
+                city: city,
+                stateRegion: stateRegion,
+                postalCode: postalCode,
+                country: country,
+                dateOfBirth: dateOfBirth,
+                customFieldsJson: customFieldsJson,
+                autofillEnabled: autofillEnabled,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$UserProfileTableTable, UserProfileRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $UserProfileTableTable,
+                    UserProfileRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$UserProfileTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $UserProfileTableTable,
+      UserProfileRow,
+      $$UserProfileTableTableFilterComposer,
+      $$UserProfileTableTableOrderingComposer,
+      $$UserProfileTableTableAnnotationComposer,
+      $$UserProfileTableTableCreateCompanionBuilder,
+      $$UserProfileTableTableUpdateCompanionBuilder,
+      (
+        UserProfileRow,
+        BaseReferences<_$AppDatabase, $UserProfileTableTable, UserProfileRow>,
+      ),
+      UserProfileRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4514,4 +5973,6 @@ class $AppDatabaseManager {
       $$ShareHistoryTableTableTableManager(_db, _db.shareHistoryTable);
   $$SavedSignaturesTableTableTableManager get savedSignaturesTable =>
       $$SavedSignaturesTableTableTableManager(_db, _db.savedSignaturesTable);
+  $$UserProfileTableTableTableManager get userProfileTable =>
+      $$UserProfileTableTableTableManager(_db, _db.userProfileTable);
 }

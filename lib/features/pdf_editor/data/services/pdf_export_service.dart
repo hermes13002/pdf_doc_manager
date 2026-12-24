@@ -54,6 +54,8 @@ class PdfExportService {
   Future<DocumentItem> exportEditedPdf({
     required DocumentItem document,
     required List<EditorElement> elements,
+    String? formSessionJson,
+    bool flattenAcroForms = false,
   }) async {
     AppLogger.info(
       'Starting PDF export: id=${document.id}, elements=${elements.length}',
@@ -105,6 +107,7 @@ class PdfExportService {
           ),
       ],
       decodedImages: decodedImages,
+      flattenAcroForms: flattenAcroForms,
     );
 
     try {
@@ -134,6 +137,7 @@ class PdfExportService {
         updatedAt: now,
         lastOpenedAt: now,
         annotationsJson: EditorElement.encodeList(elements),
+        formSessionJson: formSessionJson ?? document.formSessionJson,
       );
 
       await _documentRepository.save(updated);
@@ -225,6 +229,12 @@ class PdfExportService {
         }
 
         try {
+          // Flatten existing AcroForm widgets before stamping new content so
+          // filled values are never hidden underneath interactive annotations.
+          if (payload.flattenAcroForms) {
+            pdfium.FPDFPage_Flatten(page, pdfium_lib.FLAT_NORMALDISPLAY);
+          }
+
           final pageW = pdfium.FPDF_GetPageWidthF(page);
           final pageH = pdfium.FPDF_GetPageHeightF(page);
           final rotation = pdfium.FPDFPage_GetRotation(page);
@@ -254,6 +264,13 @@ class PdfExportService {
                 );
               case EditorElementType.checkmark:
                 _insertCheckmarkElementStatic(
+                  pdfium: pdfium,
+                  page: page,
+                  element: element,
+                  pdfRect: pdfRect,
+                );
+              case EditorElementType.radioMark:
+                _insertRadioMarkElementStatic(
                   pdfium: pdfium,
                   page: page,
                   element: element,
@@ -532,6 +549,39 @@ class PdfExportService {
     pdfium.FPDFPage_InsertObject(page, pathObj);
   }
 
+  static void _insertRadioMarkElementStatic({
+    required pdfium_lib.PDFium pdfium,
+    required pdfium_lib.FPDF_PAGE page,
+    required _SerializableElement element,
+    required Rect pdfRect,
+  }) {
+    final cx = pdfRect.left + pdfRect.width / 2;
+    final cy = pdfRect.top + pdfRect.height / 2; // Rect.fromLTWH stores PDF bottom in .top
+    final minDim =
+        pdfRect.width < pdfRect.height ? pdfRect.width : pdfRect.height;
+    final r = minDim * 0.30;
+    const k = 0.5522847498; // cubic Bezier circle approximation
+
+    final pathObj = pdfium.FPDFPageObj_CreateNewPath(cx + r, cy);
+    if (pathObj == nullptr) {
+      return;
+    }
+
+    final a = (element.colorValue >> 24) & 0xFF;
+    final red = (element.colorValue >> 16) & 0xFF;
+    final g = (element.colorValue >> 8) & 0xFF;
+    final b = element.colorValue & 0xFF;
+
+    pdfium.FPDFPath_BezierTo(pathObj, cx + r, cy + r * k, cx + r * k, cy + r, cx, cy + r);
+    pdfium.FPDFPath_BezierTo(pathObj, cx - r * k, cy + r, cx - r, cy + r * k, cx - r, cy);
+    pdfium.FPDFPath_BezierTo(pathObj, cx - r, cy - r * k, cx - r * k, cy - r, cx, cy - r);
+    pdfium.FPDFPath_BezierTo(pathObj, cx + r * k, cy - r, cx + r, cy - r * k, cx + r, cy);
+    pdfium.FPDFPath_Close(pathObj);
+    pdfium.FPDFPageObj_SetFillColor(pathObj, red, g, b, a);
+    pdfium.FPDFPath_SetDrawMode(pathObj, pdfium_lib.FPDF_FILLMODE_WINDING, 0);
+    pdfium.FPDFPage_InsertObject(page, pathObj);
+  }
+
   static void _insertImageElementStatic({
     required pdfium_lib.PDFium pdfium,
     required pdfium_lib.FPDF_DOCUMENT doc,
@@ -716,11 +766,13 @@ class _ExportJobPayload {
     required this.tempPath,
     required this.elements,
     required this.decodedImages,
+    this.flattenAcroForms = false,
   });
 
   final String sourcePath;
   final String tempPath;
   final List<_SerializableElement> elements;
   final Map<String, _RawBgraImage> decodedImages;
+  final bool flattenAcroForms;
 }
 

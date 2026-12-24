@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../app/router/app_routes.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../shared/extensions/date_time_extensions.dart';
+import '../../../personal_profile/presentation/providers/user_profile_providers.dart';
 import '../providers/settings_providers.dart';
 import '../widgets/settings_section_card.dart';
 
@@ -16,6 +19,7 @@ class SettingsScreen extends ConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
     final storageUsageAsync = ref.watch(storageUsageBytesProvider);
     final storageDirsAsync = ref.watch(storageDirectoriesProvider);
+    final profileAsync = ref.watch(userProfileProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
@@ -91,6 +95,44 @@ class SettingsScreen extends ConsumerWidget {
                       ),
                     ],
                   ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            SettingsSectionCard(
+              title: 'Personal Info & Autofill',
+              children: [
+                ListTile(
+                  leading: Icon(
+                    Icons.badge_outlined,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  title: const Text('My Info'),
+                  subtitle: Text(
+                    profileAsync.when(
+                      data: (profile) => profile.isEmpty
+                          ? 'Save name, email, phone, address, or custom fields'
+                          : '${profile.savedFieldCount} saved ${profile.savedFieldCount == 1 ? 'field' : 'fields'} · Stored on this device',
+                      loading: () => 'Loading saved info...',
+                      error: (_, _) => 'Manage saved autofill details',
+                    ),
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => context.push(AppRoutes.myInfo),
+                ),
+                SwitchListTile(
+                  secondary: Icon(
+                    Icons.person_outline_rounded,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  title: const Text('Autofill suggestions'),
+                  subtitle: const Text(
+                    'Suggest saved details on matching form fields',
+                  ),
+                  value: profileAsync.value?.autofillEnabled ?? true,
+                  onChanged: (enabled) => ref
+                      .read(userProfileRepositoryProvider)
+                      .setAutofillEnabled(enabled),
                 ),
               ],
             ),

@@ -12,6 +12,7 @@ class EditorBottomToolbar extends StatelessWidget {
     required this.onSelectSignature,
     required this.onSelectDate,
     required this.onSelectCheckmark,
+    this.onSelectMyInfo,
     super.key,
   });
 
@@ -20,6 +21,7 @@ class EditorBottomToolbar extends StatelessWidget {
   final VoidCallback onSelectSignature;
   final VoidCallback onSelectDate;
   final VoidCallback onSelectCheckmark;
+  final VoidCallback? onSelectMyInfo;
 
   @override
   Widget build(BuildContext context) {
@@ -61,10 +63,17 @@ class EditorBottomToolbar extends StatelessWidget {
               ),
               _ToolButton(
                 icon: Icons.check_box_outlined,
-                label: 'Checkmark',
+                label: 'Check',
                 selected: activeTool == EditorElementType.checkmark,
                 onTap: onSelectCheckmark,
               ),
+              if (onSelectMyInfo != null)
+                _ToolButton(
+                  icon: Icons.badge_outlined,
+                  label: 'My Info',
+                  selected: false,
+                  onTap: onSelectMyInfo!,
+                ),
             ],
           ),
         ),
