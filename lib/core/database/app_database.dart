@@ -23,7 +23,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -81,6 +81,24 @@ class AppDatabase extends _$AppDatabase {
             await migrator.addColumn(
               documentsTable,
               documentsTable.formSessionJson,
+            );
+          }
+          if (from < 5) {
+            await migrator.addColumn(
+              userProfileTable,
+              userProfileTable.gender,
+            );
+            await migrator.addColumn(
+              userProfileTable,
+              userProfileTable.onboardingCompleted,
+            );
+            await migrator.addColumn(
+              userProfileTable,
+              userProfileTable.reminderDismissedAt,
+            );
+            // Existing users who already saved info before v5 skip onboarding.
+            await customStatement(
+              'UPDATE user_profile SET onboarding_completed = 1',
             );
           }
         },

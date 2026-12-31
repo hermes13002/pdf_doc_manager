@@ -123,4 +123,52 @@ void main() {
       isNull,
     );
   });
+
+  test('matches gender/sex and tracks core completion + 7-day reminder cooldown',
+      () {
+    final withGender = profile.copyWith(gender: 'Female');
+    expect(
+      AutofillMatcher.match(profile: withGender, label: 'Gender')?.value,
+      'Female',
+    );
+    expect(
+      AutofillMatcher.match(profile: withGender, label: 'Sex')?.value,
+      'Female',
+    );
+    expect(
+      AutofillMatcher.match(profile: withGender, label: 'Spouse Gender'),
+      isNull,
+    );
+
+    // All 6 core fields present -> never show reminder.
+    final complete = withGender.copyWith(onboardingCompleted: true);
+    expect(complete.hasAllCoreFields, isTrue);
+    expect(complete.coreCompletedCount, UserProfile.coreFieldTotal);
+    expect(complete.shouldShowProfileReminder(), isFalse);
+
+    // Incomplete profile before onboarding -> never show Home reminder.
+    const preOnboarding = UserProfile(firstName: 'Ada');
+    expect(preOnboarding.shouldShowProfileReminder(), isFalse);
+
+    // Incomplete profile just skipped/snoozed -> hidden until 7 days pass.
+    final t0 = DateTime(2026, 12, 1);
+    final snoozed = UserProfile(
+      firstName: 'Ada',
+      onboardingCompleted: true,
+      reminderDismissedAt: t0,
+    );
+    expect(snoozed.coreCompletedCount, 1);
+    expect(
+      snoozed.missingCoreFieldLabels,
+      ['Last name', 'Email', 'Phone', 'Date of birth', 'Gender'],
+    );
+    expect(
+      snoozed.shouldShowProfileReminder(now: t0.add(const Duration(days: 6))),
+      isFalse,
+    );
+    expect(
+      snoozed.shouldShowProfileReminder(now: t0.add(const Duration(days: 7))),
+      isTrue,
+    );
+  });
 }

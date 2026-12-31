@@ -34,7 +34,10 @@ class _MyInfoScreenState extends ConsumerState<MyInfoScreen> {
   final _dobCtrl = TextEditingController();
 
   List<CustomProfileField> _customFields = const [];
+  String? _gender;
   bool _autofillEnabled = true;
+  bool _onboardingCompleted = true;
+  DateTime? _reminderDismissedAt;
   bool _isLoaded = false;
   bool _isSaving = false;
   bool _hasChanges = false;
@@ -70,8 +73,11 @@ class _MyInfoScreenState extends ConsumerState<MyInfoScreen> {
     _postalCtrl.text = profile.postalCode ?? '';
     _countryCtrl.text = profile.country ?? '';
     _dobCtrl.text = profile.dateOfBirth ?? '';
+    _gender = profile.gender;
     _customFields = List<CustomProfileField>.from(profile.customFields);
     _autofillEnabled = profile.autofillEnabled;
+    _onboardingCompleted = profile.onboardingCompleted;
+    _reminderDismissedAt = profile.reminderDismissedAt;
   }
 
   @override
@@ -129,8 +135,11 @@ class _MyInfoScreenState extends ConsumerState<MyInfoScreen> {
       postalCode: _postalCtrl.text,
       country: _countryCtrl.text,
       dateOfBirth: _dobCtrl.text,
+      gender: _gender,
       customFields: _customFields,
       autofillEnabled: _autofillEnabled,
+      onboardingCompleted: _onboardingCompleted,
+      reminderDismissedAt: _reminderDismissedAt,
     );
 
     try {
@@ -222,7 +231,9 @@ class _MyInfoScreenState extends ConsumerState<MyInfoScreen> {
     if (!mounted) {
       return;
     }
-    _applyProfileToControllers(const UserProfile());
+    _applyProfileToControllers(
+      const UserProfile(onboardingCompleted: true),
+    );
     setState(() => _hasChanges = false);
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Personal info cleared.')),
@@ -387,6 +398,37 @@ class _MyInfoScreenState extends ConsumerState<MyInfoScreen> {
                                 ),
                               ),
                               onChanged: (_) => _markDirty(),
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                'Gender (optional)',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: Wrap(
+                                spacing: AppSpacing.xs,
+                                runSpacing: AppSpacing.xs,
+                                children: [
+                                  for (final option in UserProfile.genderOptions)
+                                    ChoiceChip(
+                                      label: Text(option),
+                                      selected: _gender == option,
+                                      onSelected: (selected) {
+                                        setState(() {
+                                          _gender = selected ? option : null;
+                                          _hasChanges = true;
+                                        });
+                                      },
+                                    ),
+                                ],
+                              ),
                             ),
                           ],
                         ),

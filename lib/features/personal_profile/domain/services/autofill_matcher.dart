@@ -206,6 +206,14 @@ abstract final class AutofillMatcher {
       return make('phone', 'Phone number', profile.phone);
     }
 
+    // Gender
+    if (_matchesAny(normalized, const [
+      'gender',
+      'sex',
+    ])) {
+      return make('gender', 'Gender', profile.gender);
+    }
+
     // Name parts (check specific parts before generic "name").
     if (_matchesAny(normalized, const [
       'first name',

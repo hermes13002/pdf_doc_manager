@@ -104,12 +104,18 @@ class UserProfile {
     this.postalCode,
     this.country,
     this.dateOfBirth,
+    this.gender,
     this.customFields = const [],
     this.autofillEnabled = true,
+    this.onboardingCompleted = false,
+    this.reminderDismissedAt,
     this.updatedAt,
   });
 
   static const String singletonId = 'default';
+  static const int coreFieldTotal = 6;
+  static const Duration defaultReminderCooldown = Duration(days: 7);
+  static const List<String> genderOptions = ['Male', 'Female', 'Other'];
 
   final String? firstName;
   final String? middleName;
@@ -123,8 +129,11 @@ class UserProfile {
   final String? postalCode;
   final String? country;
   final String? dateOfBirth;
+  final String? gender;
   final List<CustomProfileField> customFields;
   final bool autofillEnabled;
+  final bool onboardingCompleted;
+  final DateTime? reminderDismissedAt;
   final DateTime? updatedAt;
 
   /// Normalized full name falling back to joined first/middle/last parts.
@@ -190,6 +199,7 @@ class UserProfile {
     add('postal_code', 'Postal / ZIP code', postalCode);
     add('country', 'Country', country);
     add('date_of_birth', 'Date of birth', dateOfBirth, isDate: true);
+    add('gender', 'Gender', gender);
 
     for (final custom in customFields) {
       final label = _nonEmpty(custom.label);
@@ -213,6 +223,40 @@ class UserProfile {
 
   int get savedFieldCount => toQuickInsertItems().length;
 
+  /// Labels of the 6 core onboarding fields that are still blank.
+  List<String> get missingCoreFieldLabels {
+    final missing = <String>[];
+    if (_nonEmpty(firstName) == null) missing.add('First name');
+    if (_nonEmpty(lastName) == null) missing.add('Last name');
+    if (_nonEmpty(email) == null) missing.add('Email');
+    if (_nonEmpty(phone) == null) missing.add('Phone');
+    if (_nonEmpty(dateOfBirth) == null) missing.add('Date of birth');
+    if (_nonEmpty(gender) == null) missing.add('Gender');
+    return missing;
+  }
+
+  int get coreCompletedCount => coreFieldTotal - missingCoreFieldLabels.length;
+
+  bool get hasAllCoreFields => missingCoreFieldLabels.isEmpty;
+
+  /// Returns `true` when the periodic dismissible Home reminder should appear:
+  /// onboarding is done, at least one of the 6 core fields is missing, and
+  /// either it was never dismissed/snoozed or [cooldown] has elapsed.
+  bool shouldShowProfileReminder({
+    DateTime? now,
+    Duration cooldown = defaultReminderCooldown,
+  }) {
+    if (!onboardingCompleted || hasAllCoreFields) {
+      return false;
+    }
+    final dismissedAt = reminderDismissedAt;
+    if (dismissedAt == null) {
+      return true;
+    }
+    final reference = now ?? DateTime.now();
+    return reference.difference(dismissedAt) >= cooldown;
+  }
+
   UserProfile copyWith({
     String? firstName,
     String? middleName,
@@ -226,8 +270,13 @@ class UserProfile {
     String? postalCode,
     String? country,
     String? dateOfBirth,
+    String? gender,
+    bool clearGender = false,
     List<CustomProfileField>? customFields,
     bool? autofillEnabled,
+    bool? onboardingCompleted,
+    DateTime? reminderDismissedAt,
+    bool clearReminderDismissedAt = false,
     DateTime? updatedAt,
   }) {
     return UserProfile(
@@ -243,8 +292,13 @@ class UserProfile {
       postalCode: postalCode ?? this.postalCode,
       country: country ?? this.country,
       dateOfBirth: dateOfBirth ?? this.dateOfBirth,
+      gender: clearGender ? null : (gender ?? this.gender),
       customFields: customFields ?? this.customFields,
       autofillEnabled: autofillEnabled ?? this.autofillEnabled,
+      onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
+      reminderDismissedAt: clearReminderDismissedAt
+          ? null
+          : (reminderDismissedAt ?? this.reminderDismissedAt),
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }

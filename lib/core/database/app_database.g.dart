@@ -2918,6 +2918,15 @@ class $UserProfileTableTable extends UserProfileTable
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _genderMeta = const VerificationMeta('gender');
+  @override
+  late final GeneratedColumn<String> gender = GeneratedColumn<String>(
+    'gender',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _customFieldsJsonMeta = const VerificationMeta(
     'customFieldsJson',
   );
@@ -2944,6 +2953,31 @@ class $UserProfileTableTable extends UserProfileTable
     ),
     defaultValue: const Constant(true),
   );
+  static const VerificationMeta _onboardingCompletedMeta =
+      const VerificationMeta('onboardingCompleted');
+  @override
+  late final GeneratedColumn<bool> onboardingCompleted = GeneratedColumn<bool>(
+    'onboarding_completed',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("onboarding_completed" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _reminderDismissedAtMeta =
+      const VerificationMeta('reminderDismissedAt');
+  @override
+  late final GeneratedColumn<DateTime> reminderDismissedAt =
+      GeneratedColumn<DateTime>(
+        'reminder_dismissed_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
   );
@@ -2970,8 +3004,11 @@ class $UserProfileTableTable extends UserProfileTable
     postalCode,
     country,
     dateOfBirth,
+    gender,
     customFieldsJson,
     autofillEnabled,
+    onboardingCompleted,
+    reminderDismissedAt,
     updatedAt,
   ];
   @override
@@ -3072,6 +3109,12 @@ class $UserProfileTableTable extends UserProfileTable
         ),
       );
     }
+    if (data.containsKey('gender')) {
+      context.handle(
+        _genderMeta,
+        gender.isAcceptableOrUnknown(data['gender']!, _genderMeta),
+      );
+    }
     if (data.containsKey('custom_fields_json')) {
       context.handle(
         _customFieldsJsonMeta,
@@ -3087,6 +3130,24 @@ class $UserProfileTableTable extends UserProfileTable
         autofillEnabled.isAcceptableOrUnknown(
           data['autofill_enabled']!,
           _autofillEnabledMeta,
+        ),
+      );
+    }
+    if (data.containsKey('onboarding_completed')) {
+      context.handle(
+        _onboardingCompletedMeta,
+        onboardingCompleted.isAcceptableOrUnknown(
+          data['onboarding_completed']!,
+          _onboardingCompletedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reminder_dismissed_at')) {
+      context.handle(
+        _reminderDismissedAtMeta,
+        reminderDismissedAt.isAcceptableOrUnknown(
+          data['reminder_dismissed_at']!,
+          _reminderDismissedAtMeta,
         ),
       );
     }
@@ -3159,6 +3220,10 @@ class $UserProfileTableTable extends UserProfileTable
         DriftSqlType.string,
         data['${effectivePrefix}date_of_birth'],
       ),
+      gender: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}gender'],
+      ),
       customFieldsJson: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}custom_fields_json'],
@@ -3167,6 +3232,14 @@ class $UserProfileTableTable extends UserProfileTable
         DriftSqlType.bool,
         data['${effectivePrefix}autofill_enabled'],
       )!,
+      onboardingCompleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}onboarding_completed'],
+      )!,
+      reminderDismissedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}reminder_dismissed_at'],
+      ),
       updatedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
@@ -3195,10 +3268,13 @@ class UserProfileRow extends DataClass implements Insertable<UserProfileRow> {
   final String? postalCode;
   final String? country;
   final String? dateOfBirth;
+  final String? gender;
 
   /// JSON array of user-defined custom fields: `[{"id","label","value"}, ...]`.
   final String? customFieldsJson;
   final bool autofillEnabled;
+  final bool onboardingCompleted;
+  final DateTime? reminderDismissedAt;
   final DateTime updatedAt;
   const UserProfileRow({
     required this.id,
@@ -3214,8 +3290,11 @@ class UserProfileRow extends DataClass implements Insertable<UserProfileRow> {
     this.postalCode,
     this.country,
     this.dateOfBirth,
+    this.gender,
     this.customFieldsJson,
     required this.autofillEnabled,
+    required this.onboardingCompleted,
+    this.reminderDismissedAt,
     required this.updatedAt,
   });
   @override
@@ -3258,10 +3337,17 @@ class UserProfileRow extends DataClass implements Insertable<UserProfileRow> {
     if (!nullToAbsent || dateOfBirth != null) {
       map['date_of_birth'] = Variable<String>(dateOfBirth);
     }
+    if (!nullToAbsent || gender != null) {
+      map['gender'] = Variable<String>(gender);
+    }
     if (!nullToAbsent || customFieldsJson != null) {
       map['custom_fields_json'] = Variable<String>(customFieldsJson);
     }
     map['autofill_enabled'] = Variable<bool>(autofillEnabled);
+    map['onboarding_completed'] = Variable<bool>(onboardingCompleted);
+    if (!nullToAbsent || reminderDismissedAt != null) {
+      map['reminder_dismissed_at'] = Variable<DateTime>(reminderDismissedAt);
+    }
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
@@ -3303,10 +3389,17 @@ class UserProfileRow extends DataClass implements Insertable<UserProfileRow> {
       dateOfBirth: dateOfBirth == null && nullToAbsent
           ? const Value.absent()
           : Value(dateOfBirth),
+      gender: gender == null && nullToAbsent
+          ? const Value.absent()
+          : Value(gender),
       customFieldsJson: customFieldsJson == null && nullToAbsent
           ? const Value.absent()
           : Value(customFieldsJson),
       autofillEnabled: Value(autofillEnabled),
+      onboardingCompleted: Value(onboardingCompleted),
+      reminderDismissedAt: reminderDismissedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reminderDismissedAt),
       updatedAt: Value(updatedAt),
     );
   }
@@ -3330,8 +3423,15 @@ class UserProfileRow extends DataClass implements Insertable<UserProfileRow> {
       postalCode: serializer.fromJson<String?>(json['postalCode']),
       country: serializer.fromJson<String?>(json['country']),
       dateOfBirth: serializer.fromJson<String?>(json['dateOfBirth']),
+      gender: serializer.fromJson<String?>(json['gender']),
       customFieldsJson: serializer.fromJson<String?>(json['customFieldsJson']),
       autofillEnabled: serializer.fromJson<bool>(json['autofillEnabled']),
+      onboardingCompleted: serializer.fromJson<bool>(
+        json['onboardingCompleted'],
+      ),
+      reminderDismissedAt: serializer.fromJson<DateTime?>(
+        json['reminderDismissedAt'],
+      ),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
@@ -3352,8 +3452,11 @@ class UserProfileRow extends DataClass implements Insertable<UserProfileRow> {
       'postalCode': serializer.toJson<String?>(postalCode),
       'country': serializer.toJson<String?>(country),
       'dateOfBirth': serializer.toJson<String?>(dateOfBirth),
+      'gender': serializer.toJson<String?>(gender),
       'customFieldsJson': serializer.toJson<String?>(customFieldsJson),
       'autofillEnabled': serializer.toJson<bool>(autofillEnabled),
+      'onboardingCompleted': serializer.toJson<bool>(onboardingCompleted),
+      'reminderDismissedAt': serializer.toJson<DateTime?>(reminderDismissedAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
@@ -3372,8 +3475,11 @@ class UserProfileRow extends DataClass implements Insertable<UserProfileRow> {
     Value<String?> postalCode = const Value.absent(),
     Value<String?> country = const Value.absent(),
     Value<String?> dateOfBirth = const Value.absent(),
+    Value<String?> gender = const Value.absent(),
     Value<String?> customFieldsJson = const Value.absent(),
     bool? autofillEnabled,
+    bool? onboardingCompleted,
+    Value<DateTime?> reminderDismissedAt = const Value.absent(),
     DateTime? updatedAt,
   }) => UserProfileRow(
     id: id ?? this.id,
@@ -3391,10 +3497,15 @@ class UserProfileRow extends DataClass implements Insertable<UserProfileRow> {
     postalCode: postalCode.present ? postalCode.value : this.postalCode,
     country: country.present ? country.value : this.country,
     dateOfBirth: dateOfBirth.present ? dateOfBirth.value : this.dateOfBirth,
+    gender: gender.present ? gender.value : this.gender,
     customFieldsJson: customFieldsJson.present
         ? customFieldsJson.value
         : this.customFieldsJson,
     autofillEnabled: autofillEnabled ?? this.autofillEnabled,
+    onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
+    reminderDismissedAt: reminderDismissedAt.present
+        ? reminderDismissedAt.value
+        : this.reminderDismissedAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
   UserProfileRow copyWithCompanion(UserProfileTableCompanion data) {
@@ -3422,12 +3533,19 @@ class UserProfileRow extends DataClass implements Insertable<UserProfileRow> {
       dateOfBirth: data.dateOfBirth.present
           ? data.dateOfBirth.value
           : this.dateOfBirth,
+      gender: data.gender.present ? data.gender.value : this.gender,
       customFieldsJson: data.customFieldsJson.present
           ? data.customFieldsJson.value
           : this.customFieldsJson,
       autofillEnabled: data.autofillEnabled.present
           ? data.autofillEnabled.value
           : this.autofillEnabled,
+      onboardingCompleted: data.onboardingCompleted.present
+          ? data.onboardingCompleted.value
+          : this.onboardingCompleted,
+      reminderDismissedAt: data.reminderDismissedAt.present
+          ? data.reminderDismissedAt.value
+          : this.reminderDismissedAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
@@ -3448,8 +3566,11 @@ class UserProfileRow extends DataClass implements Insertable<UserProfileRow> {
           ..write('postalCode: $postalCode, ')
           ..write('country: $country, ')
           ..write('dateOfBirth: $dateOfBirth, ')
+          ..write('gender: $gender, ')
           ..write('customFieldsJson: $customFieldsJson, ')
           ..write('autofillEnabled: $autofillEnabled, ')
+          ..write('onboardingCompleted: $onboardingCompleted, ')
+          ..write('reminderDismissedAt: $reminderDismissedAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
@@ -3470,8 +3591,11 @@ class UserProfileRow extends DataClass implements Insertable<UserProfileRow> {
     postalCode,
     country,
     dateOfBirth,
+    gender,
     customFieldsJson,
     autofillEnabled,
+    onboardingCompleted,
+    reminderDismissedAt,
     updatedAt,
   );
   @override
@@ -3491,8 +3615,11 @@ class UserProfileRow extends DataClass implements Insertable<UserProfileRow> {
           other.postalCode == this.postalCode &&
           other.country == this.country &&
           other.dateOfBirth == this.dateOfBirth &&
+          other.gender == this.gender &&
           other.customFieldsJson == this.customFieldsJson &&
           other.autofillEnabled == this.autofillEnabled &&
+          other.onboardingCompleted == this.onboardingCompleted &&
+          other.reminderDismissedAt == this.reminderDismissedAt &&
           other.updatedAt == this.updatedAt);
 }
 
@@ -3510,8 +3637,11 @@ class UserProfileTableCompanion extends UpdateCompanion<UserProfileRow> {
   final Value<String?> postalCode;
   final Value<String?> country;
   final Value<String?> dateOfBirth;
+  final Value<String?> gender;
   final Value<String?> customFieldsJson;
   final Value<bool> autofillEnabled;
+  final Value<bool> onboardingCompleted;
+  final Value<DateTime?> reminderDismissedAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const UserProfileTableCompanion({
@@ -3528,8 +3658,11 @@ class UserProfileTableCompanion extends UpdateCompanion<UserProfileRow> {
     this.postalCode = const Value.absent(),
     this.country = const Value.absent(),
     this.dateOfBirth = const Value.absent(),
+    this.gender = const Value.absent(),
     this.customFieldsJson = const Value.absent(),
     this.autofillEnabled = const Value.absent(),
+    this.onboardingCompleted = const Value.absent(),
+    this.reminderDismissedAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -3547,8 +3680,11 @@ class UserProfileTableCompanion extends UpdateCompanion<UserProfileRow> {
     this.postalCode = const Value.absent(),
     this.country = const Value.absent(),
     this.dateOfBirth = const Value.absent(),
+    this.gender = const Value.absent(),
     this.customFieldsJson = const Value.absent(),
     this.autofillEnabled = const Value.absent(),
+    this.onboardingCompleted = const Value.absent(),
+    this.reminderDismissedAt = const Value.absent(),
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -3567,8 +3703,11 @@ class UserProfileTableCompanion extends UpdateCompanion<UserProfileRow> {
     Expression<String>? postalCode,
     Expression<String>? country,
     Expression<String>? dateOfBirth,
+    Expression<String>? gender,
     Expression<String>? customFieldsJson,
     Expression<bool>? autofillEnabled,
+    Expression<bool>? onboardingCompleted,
+    Expression<DateTime>? reminderDismissedAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
@@ -3586,8 +3725,13 @@ class UserProfileTableCompanion extends UpdateCompanion<UserProfileRow> {
       if (postalCode != null) 'postal_code': postalCode,
       if (country != null) 'country': country,
       if (dateOfBirth != null) 'date_of_birth': dateOfBirth,
+      if (gender != null) 'gender': gender,
       if (customFieldsJson != null) 'custom_fields_json': customFieldsJson,
       if (autofillEnabled != null) 'autofill_enabled': autofillEnabled,
+      if (onboardingCompleted != null)
+        'onboarding_completed': onboardingCompleted,
+      if (reminderDismissedAt != null)
+        'reminder_dismissed_at': reminderDismissedAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -3607,8 +3751,11 @@ class UserProfileTableCompanion extends UpdateCompanion<UserProfileRow> {
     Value<String?>? postalCode,
     Value<String?>? country,
     Value<String?>? dateOfBirth,
+    Value<String?>? gender,
     Value<String?>? customFieldsJson,
     Value<bool>? autofillEnabled,
+    Value<bool>? onboardingCompleted,
+    Value<DateTime?>? reminderDismissedAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
@@ -3626,8 +3773,11 @@ class UserProfileTableCompanion extends UpdateCompanion<UserProfileRow> {
       postalCode: postalCode ?? this.postalCode,
       country: country ?? this.country,
       dateOfBirth: dateOfBirth ?? this.dateOfBirth,
+      gender: gender ?? this.gender,
       customFieldsJson: customFieldsJson ?? this.customFieldsJson,
       autofillEnabled: autofillEnabled ?? this.autofillEnabled,
+      onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
+      reminderDismissedAt: reminderDismissedAt ?? this.reminderDismissedAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -3675,11 +3825,22 @@ class UserProfileTableCompanion extends UpdateCompanion<UserProfileRow> {
     if (dateOfBirth.present) {
       map['date_of_birth'] = Variable<String>(dateOfBirth.value);
     }
+    if (gender.present) {
+      map['gender'] = Variable<String>(gender.value);
+    }
     if (customFieldsJson.present) {
       map['custom_fields_json'] = Variable<String>(customFieldsJson.value);
     }
     if (autofillEnabled.present) {
       map['autofill_enabled'] = Variable<bool>(autofillEnabled.value);
+    }
+    if (onboardingCompleted.present) {
+      map['onboarding_completed'] = Variable<bool>(onboardingCompleted.value);
+    }
+    if (reminderDismissedAt.present) {
+      map['reminder_dismissed_at'] = Variable<DateTime>(
+        reminderDismissedAt.value,
+      );
     }
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
@@ -3706,8 +3867,11 @@ class UserProfileTableCompanion extends UpdateCompanion<UserProfileRow> {
           ..write('postalCode: $postalCode, ')
           ..write('country: $country, ')
           ..write('dateOfBirth: $dateOfBirth, ')
+          ..write('gender: $gender, ')
           ..write('customFieldsJson: $customFieldsJson, ')
           ..write('autofillEnabled: $autofillEnabled, ')
+          ..write('onboardingCompleted: $onboardingCompleted, ')
+          ..write('reminderDismissedAt: $reminderDismissedAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -5538,8 +5702,11 @@ typedef $$UserProfileTableTableCreateCompanionBuilder =
       Value<String?> postalCode,
       Value<String?> country,
       Value<String?> dateOfBirth,
+      Value<String?> gender,
       Value<String?> customFieldsJson,
       Value<bool> autofillEnabled,
+      Value<bool> onboardingCompleted,
+      Value<DateTime?> reminderDismissedAt,
       required DateTime updatedAt,
       Value<int> rowid,
     });
@@ -5558,8 +5725,11 @@ typedef $$UserProfileTableTableUpdateCompanionBuilder =
       Value<String?> postalCode,
       Value<String?> country,
       Value<String?> dateOfBirth,
+      Value<String?> gender,
       Value<String?> customFieldsJson,
       Value<bool> autofillEnabled,
+      Value<bool> onboardingCompleted,
+      Value<DateTime?> reminderDismissedAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
     });
@@ -5638,6 +5808,11 @@ class $$UserProfileTableTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get gender => $composableBuilder(
+    column: $table.gender,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get customFieldsJson => $composableBuilder(
     column: $table.customFieldsJson,
     builder: (column) => ColumnFilters(column),
@@ -5645,6 +5820,16 @@ class $$UserProfileTableTableFilterComposer
 
   ColumnFilters<bool> get autofillEnabled => $composableBuilder(
     column: $table.autofillEnabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get onboardingCompleted => $composableBuilder(
+    column: $table.onboardingCompleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get reminderDismissedAt => $composableBuilder(
+    column: $table.reminderDismissedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5728,6 +5913,11 @@ class $$UserProfileTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get gender => $composableBuilder(
+    column: $table.gender,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get customFieldsJson => $composableBuilder(
     column: $table.customFieldsJson,
     builder: (column) => ColumnOrderings(column),
@@ -5735,6 +5925,16 @@ class $$UserProfileTableTableOrderingComposer
 
   ColumnOrderings<bool> get autofillEnabled => $composableBuilder(
     column: $table.autofillEnabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get onboardingCompleted => $composableBuilder(
+    column: $table.onboardingCompleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get reminderDismissedAt => $composableBuilder(
+    column: $table.reminderDismissedAt,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -5802,6 +6002,9 @@ class $$UserProfileTableTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get gender =>
+      $composableBuilder(column: $table.gender, builder: (column) => column);
+
   GeneratedColumn<String> get customFieldsJson => $composableBuilder(
     column: $table.customFieldsJson,
     builder: (column) => column,
@@ -5809,6 +6012,16 @@ class $$UserProfileTableTableAnnotationComposer
 
   GeneratedColumn<bool> get autofillEnabled => $composableBuilder(
     column: $table.autofillEnabled,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get onboardingCompleted => $composableBuilder(
+    column: $table.onboardingCompleted,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get reminderDismissedAt => $composableBuilder(
+    column: $table.reminderDismissedAt,
     builder: (column) => column,
   );
 
@@ -5866,8 +6079,11 @@ class $$UserProfileTableTableTableManager
                 Value<String?> postalCode = const Value.absent(),
                 Value<String?> country = const Value.absent(),
                 Value<String?> dateOfBirth = const Value.absent(),
+                Value<String?> gender = const Value.absent(),
                 Value<String?> customFieldsJson = const Value.absent(),
                 Value<bool> autofillEnabled = const Value.absent(),
+                Value<bool> onboardingCompleted = const Value.absent(),
+                Value<DateTime?> reminderDismissedAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => UserProfileTableCompanion(
@@ -5884,8 +6100,11 @@ class $$UserProfileTableTableTableManager
                 postalCode: postalCode,
                 country: country,
                 dateOfBirth: dateOfBirth,
+                gender: gender,
                 customFieldsJson: customFieldsJson,
                 autofillEnabled: autofillEnabled,
+                onboardingCompleted: onboardingCompleted,
+                reminderDismissedAt: reminderDismissedAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),
@@ -5904,8 +6123,11 @@ class $$UserProfileTableTableTableManager
                 Value<String?> postalCode = const Value.absent(),
                 Value<String?> country = const Value.absent(),
                 Value<String?> dateOfBirth = const Value.absent(),
+                Value<String?> gender = const Value.absent(),
                 Value<String?> customFieldsJson = const Value.absent(),
                 Value<bool> autofillEnabled = const Value.absent(),
+                Value<bool> onboardingCompleted = const Value.absent(),
+                Value<DateTime?> reminderDismissedAt = const Value.absent(),
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
               }) => UserProfileTableCompanion.insert(
@@ -5922,8 +6144,11 @@ class $$UserProfileTableTableTableManager
                 postalCode: postalCode,
                 country: country,
                 dateOfBirth: dateOfBirth,
+                gender: gender,
                 customFieldsJson: customFieldsJson,
                 autofillEnabled: autofillEnabled,
+                onboardingCompleted: onboardingCompleted,
+                reminderDismissedAt: reminderDismissedAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),

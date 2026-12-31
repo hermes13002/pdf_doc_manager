@@ -77,6 +77,7 @@ void main() {
         firstName: 'Ada',
         lastName: 'Byron',
         email: 'ada@veloleaf.app',
+        gender: 'Female',
         customFields: [
           CustomProfileField(
             id: 'c1',
@@ -90,15 +91,25 @@ void main() {
     final loaded = await profileRepo.getProfile();
     expect(loaded.firstName, 'Ada');
     expect(loaded.effectiveFullName, 'Ada Byron');
+    expect(loaded.gender, 'Female');
     expect(loaded.customFields, hasLength(1));
     expect(loaded.customFields.first.label, 'Company');
     expect(loaded.autofillEnabled, isTrue);
+    expect(loaded.onboardingCompleted, isFalse);
+
+    await profileRepo.completeOnboarding(loaded);
+    final onboarded = await profileRepo.getProfile();
+    expect(onboarded.onboardingCompleted, isTrue);
+    expect(onboarded.reminderDismissedAt, isNotNull);
 
     await profileRepo.setAutofillEnabled(false);
     expect((await profileRepo.getProfile()).autofillEnabled, isFalse);
 
     await profileRepo.clearProfile();
-    expect((await profileRepo.getProfile()).isEmpty, isTrue);
+    final cleared = await profileRepo.getProfile();
+    expect(cleared.isEmpty, isTrue);
+    // Clearing info keeps onboarding marked complete so users don't get sent back.
+    expect(cleared.onboardingCompleted, isTrue);
   });
 
   test('persists recipients, signatures, and share history with foreign keys',

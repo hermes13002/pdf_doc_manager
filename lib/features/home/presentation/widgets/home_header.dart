@@ -2,19 +2,24 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_spacing.dart';
 
-/// Top greeting and GED brand mark for the Home screen.
+/// Top greeting for the Home screen.
 class HomeHeader extends StatelessWidget {
-  const HomeHeader({super.key});
+  const HomeHeader({this.firstName, super.key});
+
+  final String? firstName;
 
   String _greeting() {
     final hour = DateTime.now().hour;
-    if (hour < 12) {
-      return 'Good morning';
+    final base = hour < 12
+        ? 'Good morning'
+        : hour < 17
+            ? 'Good afternoon'
+            : 'Good evening';
+    final name = firstName?.trim();
+    if (name == null || name.isEmpty) {
+      return base;
     }
-    if (hour < 17) {
-      return 'Good afternoon';
-    }
-    return 'Good evening';
+    return '$base, $name';
   }
 
   @override

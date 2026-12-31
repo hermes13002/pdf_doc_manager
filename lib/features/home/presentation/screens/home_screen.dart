@@ -12,6 +12,8 @@ import '../../../documents/presentation/download_document_flow.dart';
 import '../../../documents/presentation/open_pdf_flow.dart';
 import '../../../documents/presentation/providers/document_providers.dart';
 import '../../../documents/presentation/widgets/document_list_item.dart';
+import '../../../personal_profile/presentation/providers/user_profile_providers.dart';
+import '../../../personal_profile/presentation/widgets/complete_profile_card.dart';
 import '../../../sharing/presentation/widgets/share_document_sheet.dart';
 import '../widgets/home_header.dart';
 import '../widgets/open_pdf_hero_card.dart';
@@ -25,6 +27,8 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final recentDocsAsync = ref.watch(recentDocumentsProvider);
     final isImporting = ref.watch(pdfImportControllerProvider).isLoading;
+    final profile = ref.watch(userProfileProvider).value;
+    final showReminder = profile?.shouldShowProfileReminder() ?? false;
 
     return Scaffold(
       body: SafeArea(
@@ -38,12 +42,22 @@ class HomeScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const HomeHeader(),
+              HomeHeader(firstName: profile?.firstName),
               const SizedBox(height: AppSpacing.xl),
               OpenPdfHeroCard(
                 isLoading: isImporting,
                 onTap: () => openPdfImportFlow(context, ref),
               ),
+              if (showReminder && profile != null) ...[
+                const SizedBox(height: AppSpacing.lg),
+                CompleteProfileCard(
+                  profile: profile,
+                  onComplete: () => context.push(AppRoutes.myInfo),
+                  onDismiss: () => ref
+                      .read(userProfileRepositoryProvider)
+                      .dismissProfileReminder(),
+                ),
+              ],
               const SizedBox(height: AppSpacing.xl),
               const SectionHeader(title: 'Quick actions'),
               const SizedBox(height: AppSpacing.sm),

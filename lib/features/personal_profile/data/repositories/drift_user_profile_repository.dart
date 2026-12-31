@@ -43,15 +43,40 @@ class DriftUserProfileRepository implements UserProfileRepository {
             postalCode: Value(_normalizeNullable(profile.postalCode)),
             country: Value(_normalizeNullable(profile.country)),
             dateOfBirth: Value(_normalizeNullable(profile.dateOfBirth)),
+            gender: Value(_normalizeNullable(profile.gender)),
             customFieldsJson: Value(
               profile.customFields.isEmpty
                   ? null
                   : CustomProfileField.encodeList(profile.customFields),
             ),
             autofillEnabled: Value(profile.autofillEnabled),
+            onboardingCompleted: Value(profile.onboardingCompleted),
+            reminderDismissedAt: Value(profile.reminderDismissedAt),
             updatedAt: Value(now),
           ),
         );
+  }
+
+  @override
+  Future<void> completeOnboarding(UserProfile profile) async {
+    final now = DateTime.now();
+    await saveProfile(
+      profile.copyWith(
+        onboardingCompleted: true,
+        reminderDismissedAt: now,
+      ),
+    );
+  }
+
+  @override
+  Future<void> dismissProfileReminder() async {
+    final existing = await getProfile();
+    await saveProfile(
+      existing.copyWith(
+        onboardingCompleted: true,
+        reminderDismissedAt: DateTime.now(),
+      ),
+    );
   }
 
   @override
@@ -62,9 +87,14 @@ class DriftUserProfileRepository implements UserProfileRepository {
 
   @override
   Future<void> clearProfile() async {
-    await (_db.delete(_db.userProfileTable)
-          ..where((t) => t.id.equals(UserProfile.singletonId)))
-        .go();
+    final existing = await getProfile();
+    await saveProfile(
+      UserProfile(
+        autofillEnabled: existing.autofillEnabled,
+        onboardingCompleted: existing.onboardingCompleted,
+        reminderDismissedAt: DateTime.now(),
+      ),
+    );
   }
 
   UserProfile _mapRow(UserProfileRow? row) {
@@ -84,8 +114,11 @@ class DriftUserProfileRepository implements UserProfileRepository {
       postalCode: row.postalCode,
       country: row.country,
       dateOfBirth: row.dateOfBirth,
+      gender: row.gender,
       customFields: CustomProfileField.decodeList(row.customFieldsJson),
       autofillEnabled: row.autofillEnabled,
+      onboardingCompleted: row.onboardingCompleted,
+      reminderDismissedAt: row.reminderDismissedAt,
       updatedAt: row.updatedAt,
     );
   }

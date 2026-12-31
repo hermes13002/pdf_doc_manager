@@ -36,11 +36,18 @@ class UserProfileTable extends Table {
 
   TextColumn get dateOfBirth => text().nullable()();
 
+  TextColumn get gender => text().nullable()();
+
   /// JSON array of user-defined custom fields: `[{"id","label","value"}, ...]`.
   TextColumn get customFieldsJson => text().nullable()();
 
   BoolColumn get autofillEnabled =>
       boolean().withDefault(const Constant(true))();
+
+  BoolColumn get onboardingCompleted =>
+      boolean().withDefault(const Constant(false))();
+
+  DateTimeColumn get reminderDismissedAt => dateTime().nullable()();
 
   DateTimeColumn get updatedAt => dateTime()();
 

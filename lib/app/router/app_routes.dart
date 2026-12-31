@@ -1,5 +1,6 @@
 /// Centralized route path definitions for GED.
 abstract final class AppRoutes {
+  static const String welcome = '/welcome';
   static const String home = '/home';
   static const String documents = '/documents';
   static const String contacts = '/contacts';

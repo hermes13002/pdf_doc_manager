@@ -49,7 +49,27 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Home screen content
+    // First launch presents the one-time skippable My Info setup screen.
+    expect(find.text('Set up My Info'), findsOneWidget);
+    expect(find.text('Skip'), findsOneWidget);
+    await tester.enterText(
+      find.widgetWithText(TextField, 'First name'),
+      'Ada',
+    );
+    await tester.scrollUntilVisible(
+      find.widgetWithText(ChoiceChip, 'Female'),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Female'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save & continue'));
+    await tester.pumpAndSettle();
+
+    // Home screen content (clean after first entry, personalized greeting).
+    expect(find.textContaining('Ada'), findsOneWidget);
+    expect(find.text('Save your details for forms'), findsNothing);
+    expect(find.text('Finish My Info'), findsNothing);
     expect(find.text('Ready to sign?'), findsOneWidget);
     expect(find.text('Open PDF'), findsOneWidget);
     expect(find.text('My Documents'), findsOneWidget);
